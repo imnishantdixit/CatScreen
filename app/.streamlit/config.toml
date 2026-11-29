@@ -1,0 +1,18 @@
+# CatScreen runs fully offline: no telemetry, no update checks.
+[browser]
+gatherUsageStats = false
+
+[server]
+# Binding to localhost also stops Streamlit from looking up the public IP over the internet
+# (it does that to print an "External URL"). Docker overrides with STREAMLIT_SERVER_ADDRESS=0.0.0.0.
+address = "localhost"
+headless = true
+runOnSave = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#1f6f8b"
+font = "sans serif"

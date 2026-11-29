@@ -15,5 +15,5 @@ jobs:
       # Test env without torch/fairchem (tests use EMT, never UMA); pinned from requirements.lock.
       # The full stack is covered by requirements.lock + the Docker build in Phase 6.
       - run: pip install -r requirements-ci.txt
-      - run: ruff check catscreen tests
+      - run: ruff check catscreen tests app
       - run: pytest -q

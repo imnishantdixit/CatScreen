@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-.PHONY: phase1 phase2 phase3 phase4 features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
@@ -38,6 +38,13 @@ clean-a:        ## A2 clean + Phase 1 gate + report + 20-row hand-check sheet
 	$(PY) -m catscreen.a_clean
 structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 	$(PY) -m catscreen.a_structures
+app:            ## run the offline app on the real artifacts (http://localhost:8501)
+	cd app && HF_HUB_OFFLINE=1 ../$(PY) -m streamlit run Home.py
+preview:        ## build data/preview: Module A on SYNTHETIC data (red banner) + real Module B
+	$(PY) -m catscreen.preview
+app-preview: preview  ## run the app on the preview workdir
+	cd app && HF_HUB_OFFLINE=1 CATSCREEN_WORKDIR=$(CURDIR)/data/preview ../$(PY) -m streamlit run Home.py
+
 phase4: features-b train-b demo-b  ## Module B descriptors, QSAR model + validation, demo check
 
 features-b:     ## B3 RDKit + GFN2-xTB (tblite, ALPB water) descriptors, cached per InChIKey

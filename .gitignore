@@ -11,3 +11,4 @@ models/*.joblib
 .ruff_cache/
 reports/
 models/*.json
+data/preview/

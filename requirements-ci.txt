@@ -18,3 +18,5 @@ shap==0.51.0
 tblite==0.8.0
 pytest==9.2.0
 ruff==0.17.6
+streamlit==1.67.0
+altair==6.3.0

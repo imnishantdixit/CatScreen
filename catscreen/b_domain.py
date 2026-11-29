@@ -108,8 +108,14 @@ def shap_top(bundle: dict, X: pd.DataFrame, k: int = 5) -> list[dict]:
     pipe = bundle["pipeline"]
     names = bundle["features_prep"]
     Z = prep_transform(pipe, X[bundle["features"]])
-    explainer = shap.PermutationExplainer(ie_from_prep(pipe), bundle["background"], seed=0)
-    vals = explainer(Z, max_evals=max(2 * Z.shape[1] + 1, 500), silent=True).values[0]
+    est = pipe.regressor_[-1]
+    if bundle.get("target") == "ie" and hasattr(est, "estimators_"):
+        # Tree ensemble on IE% directly: exact TreeSHAP on the scaled inputs (scaling is 1:1 per
+        # feature, so contributions map to the same names). Milliseconds instead of seconds.
+        vals = shap.TreeExplainer(est).shap_values(pipe.regressor_[N_PREP:-1].transform(Z))[0]
+    else:  # logit target or linear/PLS: model-agnostic, still in IE% units
+        explainer = shap.PermutationExplainer(ie_from_prep(pipe), bundle["background"], seed=0)
+        vals = explainer(Z, max_evals=max(2 * Z.shape[1] + 1, 500), silent=True).values[0]
     order = np.argsort(-np.abs(vals))[:k]
     return [{"feature": names[i], "value": float(Z[0, i]), "contribution_ie_percent": float(vals[i])}
             for i in order]
