@@ -1,9 +1,23 @@
 PY := .venv/bin/python
-.PHONY: phase1 phase2 probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: phase1 phase2 phase3 uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
 phase2: features-a train-a screen-a  ## Module A descriptors, model, validation, screening map
+
+phase3: uma-a uma-bench export-a  ## UMA calibration/validation/demo cache, timing, DFT export (needs UMA access)
+
+ADS ?= O
+uma-a:          ## A5 UMA relaxations: calibrate (pure metals), validate (alloys), demo cache. Resumable; hours on CPU
+	$(PY) -m catscreen.a_uma --calc uma
+uma-a-fast:     ## A5 demo-speed run (fmax 0.10)
+	$(PY) -m catscreen.a_uma --calc uma --fast
+uma-bench:      ## time one live UMA query (all sites, one surface x O) vs the 90 s live budget
+	$(PY) -m catscreen.a_uma --calc uma --benchmark
+uma-emt:        ## plumbing check of the UMA pipeline with ASE EMT (writes emt_* files only, never uma_*)
+	$(PY) -m catscreen.a_uma --calc emt --reference gas
+export-a:       ## A6 DFT export zip for the top 10 surfaces (make export-a ADS=C)
+	$(PY) -m catscreen.a_export --adsorbate $(ADS)
 
 features-a:     ## A3 descriptors (Magpie context + binding-site block)
 	$(PY) -m catscreen.a_features

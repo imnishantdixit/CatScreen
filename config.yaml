@@ -29,6 +29,31 @@ module_a:
     test: [Pt3Ni, Cu3Pt, Pd3Ag, Ni3Fe, Co3Pt, CuPd, NiPt, AuAg, Ni3Ga, PdZn]
     demo: [Ni, Pt, Cu, Ni3Cu, Cu3Ni, NiCu]
 
+
+  uma:  # Phase 3 physics check (BUILD_PLAN review #5, #6)
+    model: uma-s-1p2p1
+    task: oc20
+    device: auto            # cuda if available, else cpu
+    fmax: 0.05              # eV/Å
+    steps: 300
+    fast_fmax: 0.10         # demo-speed mode
+    vacuum_A: 7.5           # each side of the slab
+    max_sites: null         # null = every Mamun-style distinct site (4 on A1, 8-9 on alloys)
+    # "offset": raw = E(slab+ads) - E(slab); the per-adsorbate calibration offset absorbs the gas
+    #           references (valid because the offset is constant per adsorbate). Default for UMA,
+    #           whose oc20 task is not trained on isolated gas molecules.
+    # "gas":    references computed with the same calculator, Mamun's scheme (H2, CH4, H2O, N2, H2S).
+    reference: offset
+    anomaly: {desorbed_factor: 1.5, dissociated_factor: 1.3, max_slab_disp_A: 0.5}
+    spearman_target: 0.8
+    live_budget_s: 90
+  export:
+    top_n: 10
+    encut_eV: 500
+    ecutrho_eV: 5000
+    kpoints: [6, 6, 1]
+    smearing_eV: 0.15
+    magmom: {Fe: 3.0, Mn: 3.0, Co: 2.0, Ni: 1.0}
   model:
     xgb: {n_estimators: 800, max_depth: 8, learning_rate: 0.05, subsample: 0.8,
           colsample_bytree: 0.8, min_child_weight: 3, tree_method: hist}
