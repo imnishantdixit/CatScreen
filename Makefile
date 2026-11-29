@@ -41,7 +41,8 @@ structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 IMAGE ?= catscreen:demo
 WITH_UMA ?= $(if $(wildcard docker/weights/*.pt),1,0)
 MIN_FREE_GB ?= 8
-phase6: acceptance docker-build docker-smoke acceptance  ## image + no-network smoke test + acceptance report
+phase6:         ## build, smoke-test with no network, refresh acceptance, rebuild so the image carries it, save, hash
+	$(MAKE) docker-build && $(MAKE) docker-smoke && $(MAKE) acceptance && $(MAKE) docker-build && $(MAKE) docker-save && $(MAKE) release
 
 acceptance:     ## acceptance table from the artifacts (models/acceptance.json, shown on Home) + golden predictions
 	$(PY) -m catscreen.acceptance --golden

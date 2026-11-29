@@ -1,0 +1,40 @@
+# Phase 6 status: hardening, Docker, acceptance (29 Nov 2026)
+
+## Built
+| Item | What it does |
+|---|---|
+| `docker/Dockerfile` | `python:3.11.9-slim` (same Python as the venv); installs the full `requirements.lock` with `--no-deps` (exact freeze, no CUDA wheels), CPU torch; non-root user `catscreen`; healthcheck on `/_stcore/health`; `HF_HUB_OFFLINE=1`, usage stats off; `PYTHONPATH` set so worker processes import the package. `WITH_UMA=0` (automatic when `docker/weights/` holds no checkpoint) leaves out torch/fairchem. |
+| `.dockerignore` | Whitelist: code, app, config, licences, models, processed data, xTB/UMA caches, slabs, locked split, figures, UMA weights. No `.env`, no `.git`, no raw data. |
+| `catscreen/docker_smoke.py` | Runs the image with `--network none`, waits for healthy, renders every page **inside** the container, checks the log for a public-IP lookup → `reports/docker_smoke.json`. |
+| `catscreen/acceptance.py` | The guide's acceptance table computed from artifacts (met / not met / pending / preview) → `models/acceptance.json`, shown on the Home page. Writes golden predictions (5 fixed inputs per module). |
+| `catscreen/release.py` | sha256 of all 344 packaged artifacts + the image tarball → `docs/release/manifest_<tag>.json`. Does not tag. |
+| `catscreen/a_uma.py` | Loads UMA from `$CATSCREEN_UMA_DIR/<model>.pt` when present (no Hugging Face lookup offline). |
+| App | Adsorbates that miss their accuracy target are **hidden by default** (guide: "or hide adsorbates that miss"), with an opt-in checkbox. Home page shows the acceptance table. |
+| `docs/demo_script.md` | 6-step demo script, dry-run checklist, prepared answers to 6 hard questions. |
+| `tests/test_phase6.py` | Guide's automated checks (no missing feature values, energy window, no alloy in train and test, golden predictions reproduce), acceptance on preview / empty workdirs, Dockerfile/.dockerignore/lock static checks, local UMA checkpoint, manifest coverage. |
+| `make phase6` | build → no-network smoke → acceptance → rebuild (so the image carries the report) → save → hash. |
+
+## Results on this machine
+- Image `catscreen:demo`: **2.27 GB** (no UMA: torch/fairchem left out because no weights exist yet). Saved as `dist/catscreen_d4d50d7.tar.gz`, **0.89 GB**, sha256 `d822c5d9…74c8` (also in `dist/SHA256SUMS` and the manifest).
+- `--network none`: healthy after **6.4 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host); a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
+- Tests: 90 passed, 3 skipped (Module A data checks wait for the Mamun data). Lint clean.
+- Disk: build cache pruned with your approval (10.9 GB); 15 GB free now.
+
+## Acceptance table (as shipped in the image)
+| Check | Status |
+|---|---|
+| Module A atomic MAE ≤ 0.25 eV | pending: needs the Mamun data (API key) |
+| Module A CHₓ/OH ≤ 0.35 eV or hidden | pending: same |
+| UMA Spearman ρ ≥ 0.8 | pending: UMA weights gated |
+| Module B external R² ≥ 0.6 | **not met**, 0.405 (RMSE 9.0); shown on the Validation panel |
+| App speed | met on this machine; re-measure on the demo laptop |
+| Offline | met (every page with all connections blocked, and inside the container with no network); Wi-Fi-off dry run still to do |
+| Fresh install | pending: works here with no network; second laptop still to do |
+
+## Left for people
+1. Second-laptop install: copy `dist/catscreen_*.tar.gz`, run `gunzip -c catscreen_*.tar.gz | docker load` then `docker run --rm -p 8501:8501 catscreen:demo`, and time it (target < 5 min).
+2. Dry run twice with Wi-Fi off following `docs/demo_script.md`; an outsider asks 3 hard questions; screen recording on the USB stick.
+3. Tag `v0.1-demo` only after the final gate. When Module A and UMA land, rerun `make phase2` / `make phase3` then `make phase6`. With weights in `docker/weights/`, the image includes torch and UMA automatically (about +1 GB, plus 2.3 GB of weights).
+
+## Note
+The build prints one benign warning (`CopyIgnoredFile`): `COPY .` is filtered by the whitelist `.dockerignore`, which is intended.

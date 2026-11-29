@@ -27,7 +27,8 @@ RUN useradd --create-home --uid 1000 catscreen
 WORKDIR /opt/catscreen
 COPY --chown=catscreen:catscreen . /opt/catscreen
 
-ENV CATSCREEN_WORKDIR=/opt/catscreen \
+ENV PYTHONPATH=/opt/catscreen \
+    CATSCREEN_WORKDIR=/opt/catscreen \
     CATSCREEN_UMA_DIR=/opt/catscreen/docker/weights \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
     MPLCONFIGDIR=/tmp/matplotlib \
