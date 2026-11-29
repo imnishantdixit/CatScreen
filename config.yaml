@@ -72,5 +72,26 @@ module_b:
   demo_molecules:
     - name: cinnamaldehyde thiosemicarbazone
       smiles: "NC(=S)N/N=C/C=C/c1ccccc1"
+  features:  # Phase 4 descriptors (BUILD_PLAN review #9)
+    n_conformers: 5          # ETKDGv3 + MMFF; GFN2 single point on each, lowest kept
+    solvent: water           # ALPB
+    timeout_s: 120           # per molecule, all variants
+    workers: 8
+    # Electron transfer to iron, dN = (phi_Fe - chi) / (2 (eta_Fe + eta)). Convention: the Fe work
+    # function replaces chi_Fe and eta_Fe = 0 for a bulk metal (Kokalj, Chem. Phys. 2012). Check the
+    # phi value against the cited source before quoting dN numbers; dN is only a descriptor here.
+    phi_Fe_eV: 4.82
+    eta_Fe_eV: 0.0
+  model:
+    test_fraction: 0.2
+    cv_folds: 5
+    cv_repeats: 5
+    n_yrandomisation: 50
+    corr_threshold: 0.95     # fitted inside the pipeline per fold (review #10)
+    conformal_alpha: 0.10
+    logit_clip_percent: [0.5, 99.5]
+    ad_tanimoto_min: 0.3
+    leverage_top_k: 10       # Williams plot in the space of the k most important descriptors
+    r2_target: 0.6
 
 seed: 42

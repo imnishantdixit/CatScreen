@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-.PHONY: phase1 phase2 phase3 uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: phase1 phase2 phase3 phase4 features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
@@ -38,6 +38,15 @@ clean-a:        ## A2 clean + Phase 1 gate + report + 20-row hand-check sheet
 	$(PY) -m catscreen.a_clean
 structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 	$(PY) -m catscreen.a_structures
+phase4: features-b train-b demo-b  ## Module B descriptors, QSAR model + validation, demo check
+
+features-b:     ## B3 RDKit + GFN2-xTB (tblite, ALPB water) descriptors, cached per InChIKey
+	$(PY) -m catscreen.b_features
+train-b:        ## B4 model selection (5x5 scaffold CV), Y-randomisation, locked external test (~15-20 min)
+	$(PY) -m catscreen.b_train
+demo-b:         ## B5 demo molecules: domain verdict first, then the prediction
+	$(PY) -m catscreen.b_domain --demo
+
 data-b:         ## B1 collect, B2 curate, B2b hand-check sheet
 	$(PY) -m catscreen.b_collect && $(PY) -m catscreen.b_curate && $(PY) -m catscreen.b_handcheck
 test:

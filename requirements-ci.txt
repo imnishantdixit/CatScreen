@@ -1,0 +1,20 @@
+# CI test environment: everything the tests import, without torch/fairchem (UMA is never loaded in tests).
+# Versions pinned from requirements.lock.
+pandas==2.3.3
+pyarrow==26.0.1
+PyYAML==6.0.4
+openpyxl==3.1.5
+requests==2.34.2
+rdkit==2026.9.2
+scikit-learn==1.9.1
+scipy==1.17.1
+xgboost==3.2.0
+matplotlib==3.11.2
+joblib==1.6.0
+ase==3.30.0
+matminer==0.10.1
+pymatgen==2026.10.24
+shap==0.51.0
+tblite==0.8.0
+pytest==9.2.0
+ruff==0.17.6
