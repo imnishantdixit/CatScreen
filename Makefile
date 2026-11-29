@@ -38,6 +38,8 @@ clean-a:        ## A2 clean + Phase 1 gate + report + 20-row hand-check sheet
 	$(PY) -m catscreen.a_clean
 structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 	$(PY) -m catscreen.a_structures
+structures-a-offline: ## A1b manifest from geometries already on disk (no network)
+	$(PY) -m catscreen.a_structures --offline
 catchup:        ## once CATHUB_API_KEY is in .env: Module A data -> label check -> train -> UMA (if weights) -> image
 	$(MAKE) probe-a data-a clean-a structures-a verify-labels
 	$(MAKE) test phase2

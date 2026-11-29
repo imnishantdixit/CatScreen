@@ -13,6 +13,7 @@ and the gas-phase references, which are needed to rebuild E_ads with UMA.
 
     python -m catscreen.a_structures            # needs data/processed/mamun_clean.parquet
     python -m catscreen.a_structures --schema   # print the System type's fields (day-1 check)
+    python -m catscreen.a_structures --offline  # manifest from geometries already on disk, no network
 """
 
 from __future__ import annotations
@@ -87,9 +88,14 @@ def fetch_atoms(client: CatHubClient, ase_id: str):
     return read(io.StringIO(node["InputFile"]), format="json"), node.get("energy")
 
 
-def main(schema: bool = False) -> None:
+def stem_for(r, s: dict, kind: str) -> str:
+    stem = s["name"] if kind == "gas" else f"{r['composition']}_{r['facet']}_{s['name']}"
+    return stem + f"_{r['site_type']}" if kind == "adsorbate" else stem
+
+
+def main(schema: bool = False, offline: bool = False) -> None:
     full = load_config()
-    client = CatHubClient(full["catalysis_hub"])
+    client = None if offline else CatHubClient(full["catalysis_hub"])
     if schema:
         print(json.dumps(client.query(SCHEMA_QUERY, {}), indent=2))
         return
@@ -102,12 +108,20 @@ def main(schema: bool = False) -> None:
     index = json.loads(index_f.read_text()) if index_f.exists() else {}
     rows, seen = [], {k: (outdir / v["file"], v["n_atoms"], v["energy"]) for k, v in index.items()
                       if (outdir / v["file"]).exists()}
-    failures = 0
+    failures, missing = 0, []
     for _, r in targets.iterrows():
         for s in systems_for_row(r):
             kind = kind_of(s["name"])
             if s["aseId"] in seen:  # gas references and empty slabs are shared
                 f, n, energy = seen[s["aseId"]]
+            elif offline:  # use what an earlier (online) run saved; skip the rest
+                f = outdir / f"{stem_for(r, s, kind)}.traj"
+                if not f.exists():
+                    missing.append(f"{r['role']}:{r['composition']}:{r['adsorbate']}:{kind}")
+                    continue
+                atoms = read(f)
+                n, energy = len(atoms), None
+                seen[s["aseId"]] = (f, n, energy)
             else:
                 try:
                     atoms, energy = fetch_atoms(client, s["aseId"])
@@ -117,10 +131,7 @@ def main(schema: bool = False) -> None:
                     if failures >= 10:
                         raise SystemExit("10 structure downloads failed; stopping (rerun resumes)")
                     continue
-                stem = s["name"] if kind == "gas" else f"{r['composition']}_{r['facet']}_{s['name']}"
-                if kind == "adsorbate":
-                    stem += f"_{r['site_type']}"
-                f = outdir / f"{stem}.traj"
+                f = outdir / f"{stem_for(r, s, kind)}.traj"
                 write(f, atoms)
                 n = len(atoms)
                 seen[s["aseId"]] = (f, n, energy)
@@ -136,6 +147,8 @@ def main(schema: bool = False) -> None:
     manifest = pd.DataFrame(rows)
     save_table(manifest, path("processed", "structures_manifest.parquet"), inputs=[src])
     log.info("saved %d structures for %d target rows", len(seen), len(targets))
+    if missing:
+        log.warning("%d structures not on disk (offline run): %s", len(missing), ", ".join(missing))
 
     # Sanity: Mamun slabs are 3 layers x 2x2 = 12 metal atoms (docs/mamun_setup.md).
     if len(manifest):
@@ -149,4 +162,6 @@ def main(schema: bool = False) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="A1b: download Mamun structures for Phase 3 surfaces")
     ap.add_argument("--schema", action="store_true", help="print the GraphQL System type fields")
-    main(ap.parse_args().schema)
+    ap.add_argument("--offline", action="store_true", help="build the manifest from files on disk")
+    a = ap.parse_args()
+    main(a.schema, a.offline)
