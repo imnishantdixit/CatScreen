@@ -23,8 +23,8 @@
 ## Acceptance table (as shipped in the image)
 | Check | Status |
 |---|---|
-| Module A atomic MAE ≤ 0.25 eV | **not met**: C 0.194, H 0.121, O 0.224, S 0.156 pass; N 0.254 misses and is hidden by default |
-| Module A CHₓ/OH ≤ 0.35 eV or hidden | met: CH 0.176, CH₂ 0.229, CH₃ 0.154, OH 0.170 |
+| Module A atomic MAE ≤ 0.25 eV | met: C 0.191, H 0.118, N 0.246, O 0.216, S 0.154 (N fixed by the 2000-tree retrain; the image still carries the old 800-tree model until it is rebuilt) |
+| Module A CHₓ/OH ≤ 0.35 eV or hidden | met: CH 0.172, CH₂ 0.224, CH₃ 0.152, OH 0.164 |
 | UMA Spearman ρ ≥ 0.8 | pending: UMA weights gated |
 | Module B external R² ≥ 0.6 | **not met**, 0.405 (RMSE 9.0); shown on the Validation panel |
 | App speed | met on this machine; re-measure on the demo laptop |

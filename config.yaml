@@ -59,7 +59,10 @@ module_a:
     smearing_eV: 0.15
     magmom: {Fe: 3.0, Mn: 3.0, Co: 2.0, Ni: 1.0}
   model:
-    xgb: {n_estimators: 800, max_depth: 8, learning_rate: 0.05, subsample: 0.8,
+    # 2000 trees at 0.03 chosen 29 Nov 2026 by 5-fold composition CV on an 80 % dev split, then
+    # confirmed once on a 20 % composition holdout: N 0.269 -> 0.261 (dev), 0.253 -> 0.247 (holdout),
+    # every other adsorbate also improved. Fold-seed noise on N was about +/-0.004.
+    xgb: {n_estimators: 2000, max_depth: 8, learning_rate: 0.03, subsample: 0.8,
           colsample_bytree: 0.8, min_child_weight: 3, tree_method: hist}
     n_folds: 5
     lomo_metals: [Ni, Pt, Cu, Pd, Co]   # leave-one-metal-out stress test
