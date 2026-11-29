@@ -115,7 +115,7 @@ catscreen/
 2. **B2 curate:** RDKit standardise (largest fragment, neutralise, canonical tautomer, canonical SMILES). Keep the steel + HCl family only. Merge duplicates (mean if the spread is ≤5 points, else drop and log). **Remove cinnamaldehyde thiosemicarbazone and its close analogues (Tanimoto >0.8)** into `demo_holdout.csv`.
 
 **Exit gate:**
-- [ ] About 30k atomic and 10k hydrogenated Module A rows (±20%). Explain any gap.
+- [ ] *Revised:* fetched rows = server totalCount; ≥90% of the 2,035 surfaces present; each atomic adsorbate covers ≥90% of surfaces. This is checked automatically by `a_clean.phase1_gate`. The guide's "30k ±20%" no longer applies now that every site is kept.
 - [ ] 20/20 hand-checked rows match
 - [ ] Module B count after curation is known. **If fewer than 120 molecules remain, decide now** whether Module B stays as a full model or becomes a "pilot" (see risks).
 - [ ] pytest: energy window, no NaNs, unique keys, demo molecule not in the training set
