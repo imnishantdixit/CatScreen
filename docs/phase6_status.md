@@ -17,7 +17,7 @@
 ## Results on this machine (updated 29 Nov 2026, commit `0393998`, real Module A model)
 - Image `catscreen:demo`: **2.35 GB** (no UMA: torch/fairchem left out because no weights exist yet). Saved as `dist/catscreen_0393998.tar.gz`, **0.91 GB**, sha256 `0edb0c67…2a07` (also in `dist/SHA256SUMS` and `docs/release/manifest_v0.1-demo-rc2.json`).
 - `--network none`: healthy after **6.3 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host). Earlier run: a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
-- Tests: 98 passed. Lint: one import-order issue (`ruff` I001) in `tests/test_phase1.py`, fixable with `ruff check --fix`.
+- Tests: 98 passed. Lint clean.
 - Disk: 12 GB free.
 
 ## Acceptance table (as shipped in the image)

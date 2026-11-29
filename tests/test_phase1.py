@@ -10,11 +10,11 @@ import pandas as pd
 import pytest
 
 from catscreen.a_clean import (
-    in_window,
     adsorbate_from_products,
     bulk_structure,
     clean,
     gas_references,
+    in_window,
     parse_composition,
     parse_site,
 )
