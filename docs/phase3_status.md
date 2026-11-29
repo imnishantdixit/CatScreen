@@ -21,10 +21,10 @@ Make targets: `uma-a`, `uma-a-fast`, `uma-bench`, `uma-emt`, `export-a ADS=O`, `
 ## Not done (blocked)
 | Item | Blocker | Then |
 |---|---|---|
-| Real UMA run, calibration, Spearman gate | UMA weights gated (`Cannot access gated repo`, checked today; no HF login on this machine) | `hf auth login` after approval, then `make phase3` |
+| Real UMA run, calibration, Spearman gate | **Done 30 Nov 2026** (see "UMA results" below) | — |
 | Mamun slabs instead of approximate ones | Catalysis-Hub API key (Phase 1) | `make phase1`, then rerun `make uma-a`: the checkpoint is keyed by slab source, so Mamun-slab runs are added and supersede approximate ones |
 | DFT values for calibration/validation | Phase 1 data | automatic once `mamun_clean.parquet` exists |
-| Timing gate (median live time) | UMA weights | `make uma-bench`; if > 90 s, the app uses the cache only |
+| Timing gate (median live time) | **Done 30 Nov 2026**: 95.7 s for one surface (NiCu, O*, 9 sites) > 90 s, so the demo uses the cache only | — |
 | Chem opens 3 exports in VESTA | needs Chem | `make export-a ADS=O` (needs the Phase 2 screening map) |
 
 ## Runtime estimate (to confirm with `make uma-bench`)
@@ -32,3 +32,22 @@ Distinct sites: 4 per pure metal, 8–9 per alloy. Full config with 5 adsorbates
 20×5×4 + 10×5×~8.5 + demo ≈ 1,000 relaxations. At an assumed 10–30 s each on this CPU that is
 3–8 hours, resumable. `--max-sites` or `--fast` cut it if needed. Disk: the checkpoint is 2.33 GB
 and 5.4 GB is free.
+
+## UMA results (30 Nov 2026, `uma-s-1p2p1`, task `oc20`, CPU)
+Weights from `facebook/UMA` (access granted 30 Nov), sha256 `b2673b85…d5ce` matches Hugging Face; stored in `docker/weights/` (gitignored) and loaded with `HF_HUB_OFFLINE=1`.
+Run: `CATSCREEN_UMA_DIR=$PWD/docker/weights HF_HUB_OFFLINE=1 make phase3` (about 1 h 45 min). 865 relaxations on 155 Mamun slabs.
+
+| Adsorbate | Spearman ρ (10 test surfaces) | Sign agreement | MAE after offset calibration (eV) | Gate ρ ≥ 0.8 |
+|---|---|---|---|---|
+| C | 0.66 | 100 % | 0.31 | **not met** |
+| H | 0.98 | 80 % | 0.35 | met |
+| N | 1.00 | 40 % | 1.08 | met |
+| O (9 surfaces) | 0.93 | 89 % | 2.17 | met |
+| S | 0.95 | 100 % | 0.22 | met |
+
+- **C misses.** 7 of the 10 DFT values lie within 0.4 eV of each other (2.2–2.6 eV), so with n = 10 the ranking is fragile. Not tuned on the test surfaces; shown as a gap per the plan.
+- **N ρ = 1.00 was checked by hand**: the 10 surfaces are in identical order by UMA and DFT. Sign agreement is low because the DFT values sit just above zero.
+- **Offset calibration is too simple for N and O.** The calibration-set slope diagnostic is 1.53 (N) and 0.50 (O), so one constant per adsorbate cannot match the scale; this is why their MAE is large even with good ranking. A per-adsorbate linear calibration fitted on the calibration surfaces only would cut MAE without touching ρ (decision for Lead).
+- **Anomalies:** 25 % of relaxations flagged (migrated 173, unconverged 28, reconstructed 25, desorbed 9); the minimum is taken over non-anomalous sites only, and no surface was left with all sites anomalous.
+- **Speed:** median 3.0 s per site in the run, 7.8 s per site in the benchmark; a full surface takes about 96 s, so the app uses cached UMA results only.
+- **Export:** `reports/export/catscreen_O.zip`, 10 surfaces.

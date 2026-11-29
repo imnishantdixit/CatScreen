@@ -16,3 +16,7 @@ docker/weights/*.pt
 dist/
 data/raw/*.jsonl
 .gstack/
+
+# UMA weights (gated, 2.3 GB): shipped in the image, never in git
+docker/weights/*
+!docker/weights/.gitkeep
