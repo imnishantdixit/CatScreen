@@ -1,0 +1,17 @@
+# Whitelist: only what the offline app needs goes into the image.
+*
+!requirements.lock
+!catscreen/
+!app/
+!config.yaml
+!licenses/
+!models/
+!data/processed/
+!data/cache/xtb/
+!data/cache/uma_cache.parquet
+!data/cache/uma_cache.parquet.meta.json
+!data/structures/
+!data/splits/
+!reports/figures/
+!docker/weights/
+**/__pycache__

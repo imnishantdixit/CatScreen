@@ -36,7 +36,7 @@ with st.expander("Catalyst model (Module A)", expanded=bool(a)):
     if not a:
         st.write("Not trained yet. Needs the Mamun dataset (Phase 1), then `make phase2`.")
     else:
-        g = pd.DataFrame(a["gate"]).T.reset_index(names="adsorbate").rename(columns={
+        g = pd.DataFrame({k: v for k, v in a["gate"].items() if isinstance(v, dict)}).T.reset_index(names="adsorbate").rename(columns={
             "mae": "MAE (eV)", "target": "target (eV)", "mae_ok": "meets target",
             "beats_linear": "beats linear model", "coverage": "90 % interval coverage",
             "coverage_ok": "coverage OK", "show_in_app": "shown as reliable"})
@@ -68,6 +68,19 @@ with st.expander("Inhibitor model (Module B)", expanded=bool(b)):
             "90 % interval ± (IE %)": f["conformal_halfwidth_ie"],
             "Y-randomisation": "passed" if f["y_randomisation"]["pass"] else "failed",
             "meets R² target": b["gate"]["r2_pass"]}]).round(3), hide_index=True, width="stretch")
+
+st.subheader("Acceptance status")
+acc = core.read_json("models", "acceptance.json")
+if not acc:
+    st.caption("No acceptance report yet (`make acceptance`).")
+else:
+    icon = {"met": "✅ met", "not met": "⚠️ not met (shown in the app)", "pending": "⏳ pending",
+            "preview": "🧪 preview (synthetic)"}
+    st.dataframe(pd.DataFrame([{**r, "status": icon.get(r["status"], r["status"])} for r in acc["rows"]])
+                 [["check", "target", "status", "evidence", "shown_in_app"]],
+                 hide_index=True, width="stretch")
+    st.caption(f"Generated from the artifacts at git {acc['git_sha']}, {acc['created_utc']}. A target that is "
+               "not met is reported, never hidden: see the Validation panel on the page named.")
 
 st.subheader("Data sources and licences")
 st.dataframe(pd.DataFrame([

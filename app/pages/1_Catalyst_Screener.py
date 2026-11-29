@@ -22,7 +22,15 @@ if not s["module_a"]:
 
 a = module_a()
 order = load_config()["module_a"]["adsorbates"]
+gate = a["card"].get("gate", {})
 adsorbates = [x for x in order if x in a["bundle"]["conformal_halfwidth_eV"]]
+missed = [x for x in adsorbates if not gate.get(x, {}).get("show_in_app", False)]
+if missed and not st.checkbox(f"Also show adsorbates that missed their accuracy target ({', '.join(missed)})",
+                              help="Hidden by default, as the acceptance criteria require."):
+    adsorbates = [x for x in adsorbates if x not in missed]
+if not adsorbates:
+    st.warning("No adsorbate met its accuracy target in validation; tick the box above to see indicative values.")
+    st.stop()
 c1, c2 = st.columns([2, 1])
 text = c1.text_input("Surface composition", value="Ni3Cu",
                      help="Pure metal (Pt), A3B alloy (Ni3Cu, L1₂) or AB alloy (NiCu, L1₀). Case-insensitive.")

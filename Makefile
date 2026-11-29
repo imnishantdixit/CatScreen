@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-.PHONY: phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: phase6 acceptance docker-build docker-smoke docker-save release phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
@@ -38,6 +38,25 @@ clean-a:        ## A2 clean + Phase 1 gate + report + 20-row hand-check sheet
 	$(PY) -m catscreen.a_clean
 structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 	$(PY) -m catscreen.a_structures
+IMAGE ?= catscreen:demo
+WITH_UMA ?= $(if $(wildcard docker/weights/*.pt),1,0)
+MIN_FREE_GB ?= 8
+phase6: acceptance docker-build docker-smoke acceptance  ## image + no-network smoke test + acceptance report
+
+acceptance:     ## acceptance table from the artifacts (models/acceptance.json, shown on Home) + golden predictions
+	$(PY) -m catscreen.acceptance --golden
+docker-build:   ## build the offline image (refuses if the disk has < MIN_FREE_GB free)
+	@free=$$(df -BG --output=avail / | tail -1 | tr -dc 0-9); \
+	if [ $$free -lt $(MIN_FREE_GB) ]; then echo "Only $${free} GB free; the build needs about $(MIN_FREE_GB) GB. Free space first (e.g. docker builder prune)."; exit 1; fi
+	docker build -f docker/Dockerfile --build-arg WITH_UMA=$(WITH_UMA) -t $(IMAGE) .
+docker-smoke:   ## run the image with --network none, render every page inside it (reports/docker_smoke.json)
+	$(PY) -m catscreen.docker_smoke --image $(IMAGE)
+docker-save:    ## dist/catscreen_<git>.tar.gz + .sha256 for the USB stick
+	mkdir -p dist && docker save $(IMAGE) | gzip -1 > dist/catscreen_$$(git rev-parse --short HEAD).tar.gz
+	cd dist && sha256sum catscreen_*.tar.gz > SHA256SUMS && cat SHA256SUMS
+release:        ## archive artifact hashes in docs/release/ (does NOT tag; tag after the final gate)
+	$(PY) -m catscreen.release --tag v0.1-demo
+
 app:            ## run the offline app on the real artifacts (http://localhost:8501)
 	cd app && HF_HUB_OFFLINE=1 ../$(PY) -m streamlit run Home.py
 preview:        ## build data/preview: Module A on SYNTHETIC data (red banner) + real Module B

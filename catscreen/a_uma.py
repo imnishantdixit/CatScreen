@@ -47,6 +47,15 @@ CALC_ERRORS = (NotImplementedError, KeyError)  # e.g. EMT has no parameters for 
 
 
 # --------------------------------------------------------------------------- calculators
+def local_checkpoint(model: str) -> Path | None:
+    """`<model>.pt` in $CATSCREEN_UMA_DIR (the Docker image sets it), else None."""
+    import os
+    d = os.environ.get("CATSCREEN_UMA_DIR")
+    if not d or not Path(d).is_dir():
+        return None
+    return next(iter(sorted(Path(d).rglob(f"{model}*.pt"))), None)
+
+
 def get_calculator(name: str, cfg: dict):
     if name == "emt":
         from ase.calculators.emt import EMT
@@ -57,7 +66,11 @@ def get_calculator(name: str, cfg: dict):
         device = cfg["device"]
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else "cpu"
-        unit = pretrained_mlip.get_predict_unit(cfg["model"], device=device)
+        local = local_checkpoint(cfg["model"])
+        if local is not None:  # offline image / pre-copied weights: no Hugging Face lookup at all
+            unit = pretrained_mlip.load_predict_unit(local, device=device)
+        else:
+            unit = pretrained_mlip.get_predict_unit(cfg["model"], device=device)
         return FAIRChemCalculator(unit, task_name=cfg["task"])
     raise ValueError(f"unknown calculator {name!r} (uma | emt)")
 

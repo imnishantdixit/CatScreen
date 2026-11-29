@@ -12,3 +12,5 @@ models/*.joblib
 reports/
 models/*.json
 data/preview/
+docker/weights/*.pt
+dist/

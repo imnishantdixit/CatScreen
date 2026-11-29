@@ -21,7 +21,15 @@ if not s["screening_map"]:
 
 sm = screening_map()
 order = load_config()["module_a"]["adsorbates"]
+gate = (core.read_json("models", "a_model_card.json") or {}).get("gate", {})
 ads_list = [a for a in order if a in set(sm["adsorbate"])]
+missed = [a for a in ads_list if not gate.get(a, {}).get("show_in_app", False)]
+if missed and not st.checkbox(f"Also show adsorbates that missed their accuracy target ({', '.join(missed)})",
+                              help="Hidden by default, as the acceptance criteria require."):
+    ads_list = [a for a in ads_list if a not in missed]
+if len(ads_list) < 1:
+    st.warning("No adsorbate met its accuracy target in validation; tick the box above to see indicative values.")
+    st.stop()
 c = st.columns([1, 1, 2])
 x_ads = c[0].selectbox("x axis", ads_list, index=ads_list.index("C") if "C" in ads_list else 0)
 y_ads = c[1].selectbox("y axis", ads_list,
