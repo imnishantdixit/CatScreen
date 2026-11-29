@@ -9,6 +9,7 @@ import re
 import pandas as pd
 import pytest
 
+from catscreen.a_clean import in_window
 from catscreen.common.io import ROOT, load_config
 
 PROC = ROOT / "data" / "processed"
@@ -32,8 +33,8 @@ def test_module_a_energies_in_window_and_features_complete():
     p = PROC / "mamun_clean.parquet"
     if not p.exists():
         pytest.skip("needs the Mamun dataset (Phase 1)")
-    lo, hi = load_config()["module_a"]["energy_window_eV"]
-    assert pd.read_parquet(p)["energy_eV"].between(lo, hi).all()
+    df = pd.read_parquet(p)
+    assert in_window(load_config()["module_a"], df["energy_eV"], df["adsorbate"]).all()
     assert pd.read_parquet(PROC / "a_features.parquet").filter(like="mag_").notna().all().all()
 
 

@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 from catscreen.a_clean import (
+    in_window,
     adsorbate_from_products,
     bulk_structure,
     clean,
@@ -70,7 +71,7 @@ def test_clean_keeps_all_sites_and_flags_minimum():
     raw = pd.DataFrame([
         _row(1, "Ni3Cu", "C", -1.0, "hollow|A_A_A|FCC"),
         _row(2, "Ni3Cu", "C", -0.4, "ontop|A"),
-        _row(3, "Ni3Cu", "C", 9.0, "bridge|A_B"),     # outside energy window
+        _row(3, "Ni3Cu", "C", 11.0, "bridge|A_B"),    # outside even the wider C window
         _row(4, "Ni3Cu", "H2O", -0.2, "ontop|A"),     # out-of-scope adsorbate
     ])
     df = clean(raw, CFG_A)
@@ -119,8 +120,7 @@ def test_inhibitor_contract():
 @pytest.mark.skipif(not MAMUN.exists(), reason="run a_fetch + a_clean first (needs CATHUB_API_KEY)")
 def test_mamun_contract():
     df = pd.read_parquet(MAMUN)
-    lo, hi = CFG_A["energy_window_eV"]
-    assert df["energy_eV"].between(lo, hi).all()
+    assert in_window(CFG_A, df["energy_eV"], df["adsorbate"]).all()
     assert df[["adsorbate", "composition", "facet", "energy_eV"]].notna().all().all()
     assert set(df["adsorbate"]) <= set(CFG_A["adsorbates"])
     surface = df[~df["is_subsurface"]]

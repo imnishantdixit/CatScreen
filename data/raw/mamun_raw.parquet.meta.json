@@ -1,0 +1,27 @@
+{
+  "artifact": "mamun_raw.parquet",
+  "sha256": "05eb938b8443d146baf5fbb7866776fb54a15e5db892e9122ddb96578b283b31",
+  "created_utc": "2026-11-29T11:11:57+00:00",
+  "git_sha": "4b788a4",
+  "inputs": {},
+  "rows": 88587,
+  "columns": [
+    "Equation",
+    "activationEnergy",
+    "chemicalComposition",
+    "coverages",
+    "dftCode",
+    "dftFunctional",
+    "facet",
+    "id",
+    "products",
+    "reactants",
+    "reactionEnergy",
+    "reactionSystems",
+    "sites",
+    "surfaceComposition"
+  ],
+  "source": "https://api-catalysis-hub.slac.stanford.edu/graphql",
+  "pub_id": "MamunHighT2019",
+  "server_total": 88587
+}

@@ -93,9 +93,21 @@ def parse_site(sites_raw, adsorbate: str | None) -> tuple[str | None, str | None
     return site_type, ensemble
 
 
+def energy_window(cfg: dict, adsorbate) -> tuple[float, float]:
+    """Plausible label range for one adsorbate: the default window unless config overrides it."""
+    lo, hi = cfg.get("energy_window_overrides_eV", {}).get(adsorbate, cfg["energy_window_eV"])
+    return float(lo), float(hi)
+
+
+def in_window(cfg: dict, energy: pd.Series, adsorbate: pd.Series) -> pd.Series:
+    bounds = adsorbate.map(lambda a: energy_window(cfg, a))
+    return pd.Series([lo <= e <= hi for e, (lo, hi) in zip(energy, bounds)], index=energy.index)
+
+
 def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     keep = set(cfg["adsorbates"])
     lo, hi = cfg["energy_window_eV"]
+    wide = cfg.get("energy_window_overrides_eV", {})
 
     df = pd.DataFrame({"id": raw["id"], "energy_eV": pd.to_numeric(raw["reactionEnergy"], errors="coerce")})
     reactants = raw["reactants"].map(parse_species_dict)
@@ -130,7 +142,7 @@ def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         ("unparsed adsorbate", df["adsorbate"].notna()),
         ("adsorbate not in scope", df["adsorbate"].isin(keep)),
         ("missing energy", df["energy_eV"].notna()),
-        (f"energy outside [{lo}, {hi}] eV", df["energy_eV"].between(lo, hi)),
+        (f"energy outside [{lo}, {hi}] eV (overrides: {wide})", in_window(cfg, df["energy_eV"], df["adsorbate"])),
         ("unexpected stoichiometry", df["bulk_structure"] != "other"),
     ]
     mask = pd.Series(True, index=df.index)

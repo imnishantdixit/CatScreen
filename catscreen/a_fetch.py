@@ -29,7 +29,7 @@ NODE_FIELDS = """
 """
 
 QUERY = """query($pub: String!, $first: Int!, $after: String) {
-  reactions(pubId: $pub, first: $first, after: $after) {
+  reactions(pubId: $pub, first: $first, after: $after, order: "id") {
     totalCount
     pageInfo { hasNextPage endCursor }
     edges { node { NODE_FIELDS } }
@@ -50,15 +50,28 @@ class CatHubClient:
         self.url = cfg["url"]
         self.timeout = cfg["timeout_s"]
         self.retries = cfg["max_retries"]
+        # Be polite: the structure download makes one request per geometry, and an unthrottled
+        # burst got our key deactivated on 29 Nov 2026 (429s, then 403 "key deactivated").
+        self.min_interval = cfg.get("min_interval_s", 1.0)
+        self._last = 0.0
         self.session = requests.Session()
         self.session.headers.update({"X-API-Key": key, "Content-Type": "application/json"})
 
     def query(self, query: str, variables: dict) -> dict:
         for attempt in range(1, self.retries + 1):
+            time.sleep(max(0.0, self._last + self.min_interval - time.monotonic()))
+            self._last = time.monotonic()
             try:
                 r = self.session.post(
                     self.url, json={"query": query, "variables": variables}, timeout=self.timeout
                 )
+                if r.status_code in (401, 403):  # bad or deactivated key: retrying only makes it worse
+                    sys.exit(f"Catalysis-Hub refused the key (HTTP {r.status_code}): {r.text[:300]}")
+                if r.status_code == 429:
+                    wait = float(r.headers.get("Retry-After") or min(300, 30 * attempt))
+                    log.warning("rate limited (429); waiting %.0fs", wait)
+                    time.sleep(wait)
+                    continue
                 r.raise_for_status()
                 body = r.json()
                 if body.get("errors"):
@@ -87,6 +100,10 @@ def fetch(probe: bool = False) -> None:
     if ckpt.exists():
         for line in ckpt.read_text().splitlines():
             page = json.loads(line)
+            if page.get("order") != "id":
+                # Without an explicit order the server returns deep pages in a different order on
+                # every request (checked 29 Nov 2026): pages overlap and rows go missing.
+                sys.exit(f"{ckpt} was written without order=id; delete it and fetch again")
             cursor, total = page["endCursor"], page["totalCount"]
             has_next = page.get("hasNextPage", True)
             n_done += len(page["nodes"])
@@ -101,18 +118,21 @@ def fetch(probe: bool = False) -> None:
             total = data["totalCount"]
             cursor = data["pageInfo"]["endCursor"]
             has_next = data["pageInfo"]["hasNextPage"]
-            fh.write(json.dumps({"endCursor": cursor, "hasNextPage": has_next,
+            fh.write(json.dumps({"order": "id", "endCursor": cursor, "hasNextPage": has_next,
                                  "totalCount": total, "nodes": nodes}) + "\n")
             fh.flush()
             n_done += len(nodes)
             log.info("fetched %d / %d", n_done, total)
 
     rows = [n for line in ckpt.read_text().splitlines() for n in json.loads(line)["nodes"]]
-    df = pd.DataFrame(rows).drop_duplicates(subset="id")
+    df = pd.DataFrame(rows)
+    n_dup = int(df["id"].duplicated().sum())
+    df = df.drop_duplicates(subset="id")
     # reactionSystems is a list of dicts; store as JSON text so the Parquet stays flat.
     df["reactionSystems"] = df["reactionSystems"].map(json.dumps)
-    if total is not None and len(df) != total:
-        log.warning("row count %d != server totalCount %d; inspect before cleaning", len(df), total)
+    if total is not None and (len(df) != total or n_dup):
+        sys.exit(f"fetched {len(df)} unique rows ({n_dup} duplicates) but the server reports {total}: "
+                 f"paging is not stable. Delete {ckpt} and fetch again.")
 
     out = path("raw", "mamun_raw.parquet")
     save_table(df, out, source=cfg["url"], pub_id=cfg["pub_id"], server_total=total)

@@ -35,8 +35,8 @@ x_ads = c[0].selectbox("x axis", ads_list, index=ads_list.index("C") if "C" in a
 y_ads = c[1].selectbox("y axis", ads_list,
                        index=ads_list.index("O") if "O" in ads_list else min(1, len(ads_list) - 1))
 families = c[2].multiselect("Highlight element families",
-                            ["Ni", "Pt", "Cu", "Ni-Cu", "Pd", "Co", "Ni-Pt", "Cu-Pt"],
-                            default=["Ni", "Pt", "Cu", "Ni-Cu"])
+                            ["Pt", "Cu", "Ni-Cu", "Pd", "Co", "Ni-Pt", "Cu-Pt"],
+                            default=["Pt", "Cu", "Ni-Cu"])
 
 w = core.pivot_map(sm, x_ads, y_ads)
 w["domain"] = w["in_domain"].map({True: "inside domain", False: "outside domain"})

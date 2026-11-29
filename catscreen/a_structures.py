@@ -74,6 +74,8 @@ def kind_of(name: str) -> str:
         return "slab"
     if name.endswith("gas"):
         return "gas"
+    if name == "bulk":  # each Mamun reaction also lists its bulk reference structure
+        return "bulk"
     return "adsorbate"
 
 
@@ -95,7 +97,12 @@ def main(schema: bool = False) -> None:
     src = path("processed", "mamun_clean.parquet")
     targets = select_targets(pd.read_parquet(src), full["module_a"])
     outdir = path("structures")
-    rows, seen = [], {}
+    # Resume: geometries already on disk are not requested again (index written after each fetch).
+    index_f = outdir / "_ase_index.json"
+    index = json.loads(index_f.read_text()) if index_f.exists() else {}
+    rows, seen = [], {k: (outdir / v["file"], v["n_atoms"], v["energy"]) for k, v in index.items()
+                      if (outdir / v["file"]).exists()}
+    failures = 0
     for _, r in targets.iterrows():
         for s in systems_for_row(r):
             kind = kind_of(s["name"])
@@ -106,6 +113,9 @@ def main(schema: bool = False) -> None:
                     atoms, energy = fetch_atoms(client, s["aseId"])
                 except (LookupError, RuntimeError, ValueError) as exc:
                     log.error("skip %s %s %s: %s", r["composition"], r["adsorbate"], s["name"], exc)
+                    failures += 1
+                    if failures >= 10:
+                        raise SystemExit("10 structure downloads failed; stopping (rerun resumes)")
                     continue
                 stem = s["name"] if kind == "gas" else f"{r['composition']}_{r['facet']}_{s['name']}"
                 if kind == "adsorbate":
@@ -114,6 +124,8 @@ def main(schema: bool = False) -> None:
                 write(f, atoms)
                 n = len(atoms)
                 seen[s["aseId"]] = (f, n, energy)
+                index[s["aseId"]] = {"file": f.name, "n_atoms": n, "energy": energy}
+                index_f.write_text(json.dumps(index))
             rows.append({
                 "role": r["role"], "composition": r["composition"], "facet": r["facet"],
                 "adsorbate": r["adsorbate"], "site_type": r["site_type"],
