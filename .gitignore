@@ -15,3 +15,4 @@ data/preview/
 docker/weights/*.pt
 dist/
 data/raw/*.jsonl
+.gstack/
