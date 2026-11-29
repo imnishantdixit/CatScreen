@@ -64,8 +64,9 @@ docker-smoke:   ## run the image with --network none, render every page inside i
 docker-save:    ## dist/catscreen_<git>.tar.gz + .sha256 for the USB stick
 	mkdir -p dist && docker save $(IMAGE) | gzip -1 > dist/catscreen_$$(git rev-parse --short HEAD).tar.gz
 	cd dist && sha256sum catscreen_*.tar.gz > SHA256SUMS && cat SHA256SUMS
+RELEASE_TAG ?= v0.1-demo-rc2
 release:        ## archive artifact hashes in docs/release/ (does NOT tag; tag after the final gate)
-	$(PY) -m catscreen.release --tag v0.1-demo
+	$(PY) -m catscreen.release --tag $(RELEASE_TAG)
 
 app:            ## run the offline app on the real artifacts (http://localhost:8501)
 	cd app && HF_HUB_OFFLINE=1 ../$(PY) -m streamlit run Home.py

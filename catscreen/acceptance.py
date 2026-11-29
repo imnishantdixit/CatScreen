@@ -128,12 +128,12 @@ def module_a_rows(a: dict | None, synthetic: bool) -> list[dict]:
     g = {k: v for k, v in a["gate"].items() if isinstance(v, dict)}  # skip summary flags
     atomic = {k: v for k, v in g.items() if k in atomic_list}
     absent = sorted(set(atomic_list) - set(atomic))
-    ev = ", ".join(f"{k} {v['mae']:.2f}" for k, v in atomic.items()) + (f"; no model for {', '.join(absent)}"
+    ev = ", ".join(f"{k} {v['mae']:.3f}{'' if v['mae_ok'] else ' (target missed, hidden)'}" for k, v in atomic.items()) + (f"; no model for {', '.join(absent)}"
                                                                          if absent else "")
     ok = all(v["mae_ok"] for v in atomic.values()) and not absent
     hydro = {k: v for k, v in g.items() if k not in atomic_list}
     shown_bad = [k for k, v in hydro.items() if not v["mae_ok"] and v.get("show_in_app")]
-    ev_h = ", ".join(f"{k} {v['mae']:.2f}{'' if v['mae_ok'] else ' (hidden by default)'}" for k, v in hydro.items())
+    ev_h = ", ".join(f"{k} {v['mae']:.3f}{'' if v['mae_ok'] else ' (hidden by default)'}" for k, v in hydro.items())
     return [row("Module A, atomic adsorbates", "MAE ≤ 0.25 eV (unseen compositions)",
                 tag or ("met" if ok else "not met"), f"MAE (eV): {ev}", "Catalyst Screener › Validation"),
             row("Module A, CHₓ and OH", "MAE ≤ 0.35 eV, or hide adsorbates that miss",
