@@ -20,6 +20,15 @@ module_a:
   atomic: [C, O, H, N, S]
   energy_window_eV: [-8.0, 4.0]
 
+  # A1b / Phase 3 surface selection. Matching is on normalised composition (element counts),
+  # so 'Ni3Cu' and 'CuNi3' are the same surface. Calibration (pure metals) and test (alloys)
+  # must stay disjoint (review #6); demo may overlap either.
+  structures:
+    adsorbates: [C, O, H, N, S]
+    calibration: [Ag, Au, Cu, Ni, Pd, Pt, Rh, Ir, Ru, Os, Co, Fe, Re, Mo, W, Zn, Cd, Ti, Zr, Mn]
+    test: [Pt3Ni, Cu3Pt, Pd3Ag, Ni3Fe, Co3Pt, CuPd, NiPt, AuAg, Ni3Ga, PdZn]
+    demo: [Ni, Pt, Cu, Ni3Cu, Cu3Ni, NiCu]
+
 module_b:
   metal_family: [carbon steel, mild steel]
   medium_family: [HCl]

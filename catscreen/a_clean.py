@@ -144,6 +144,34 @@ def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+MAMUN_SURFACES = 2035  # 37 A1 + 1332 L1_2 + 666 L1_0 (Mamun et al. 2019)
+
+
+def phase1_gate(df: pd.DataFrame, cfg: dict, server_total: int | None, raw_rows: int) -> tuple[bool, str]:
+    """Phase 1 exit check, defined on surface coverage (exactly known from the paper) rather
+    than on row counts (which depend on how many sites converged and are kept)."""
+    surf = df[~df["is_subsurface"]]
+    n_surf = surf.groupby(["composition", "facet"]).ngroups
+    lines, ok = [], True
+    if server_total is not None:
+        good = raw_rows == server_total
+        ok &= good
+        lines.append(f"[{'PASS' if good else 'FAIL'}] fetched rows {raw_rows} == server totalCount {server_total}")
+    good = n_surf >= 0.9 * MAMUN_SURFACES
+    ok &= good
+    lines.append(f"[{'PASS' if good else 'FAIL'}] surfaces {n_surf} >= 90% of {MAMUN_SURFACES}")
+    for ads in cfg["atomic"]:
+        n = surf[surf["adsorbate"] == ads].groupby(["composition", "facet"]).ngroups
+        good = n >= 0.9 * n_surf
+        ok &= good
+        lines.append(f"[{'PASS' if good else 'FAIL'}] {ads:>2} covers {n} / {n_surf} surfaces")
+    hydro = [a for a in cfg["adsorbates"] if a not in cfg["atomic"]]
+    for ads in hydro:  # hydrogenated species were computed on a subset only: report, don't gate
+        n = surf[surf["adsorbate"] == ads].groupby(["composition", "facet"]).ngroups
+        lines.append(f"[INFO] {ads:>3} covers {n} surfaces (subset by design)")
+    return ok, "\n".join(lines)
+
+
 def report(df: pd.DataFrame, cfg: dict) -> str:
     atomic = df["adsorbate"].isin(cfg["atomic"])
     return "\n\n".join([
@@ -161,10 +189,14 @@ def main() -> None:
     full_cfg = load_config()
     cfg = full_cfg["module_a"]
     src = path("raw", "mamun_raw.parquet")
-    df = clean(pd.read_parquet(src), cfg)
+    raw = pd.read_parquet(src)
+    df = clean(raw, cfg)
     out = path("processed", "mamun_clean.parquet")
-    save_table(df, out, inputs=[src])
-    rep = report(df, cfg)
+    meta_file = src.with_suffix(src.suffix + ".meta.json")
+    server_total = json.loads(meta_file.read_text()).get("server_total") if meta_file.exists() else None
+    gate_ok, gate_text = phase1_gate(df, cfg, server_total, len(raw))
+    save_table(df, out, inputs=[src], phase1_gate="PASS" if gate_ok else "FAIL")
+    rep = "PHASE 1 GATE\n" + gate_text + "\n\n" + report(df, cfg)
     path("processed", "mamun_clean.report.txt").write_text(rep)
     print(rep)
 

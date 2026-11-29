@@ -125,3 +125,36 @@ def test_mamun_contract():
     assert set(df["adsorbate"]) <= set(CFG_A["adsorbates"])
     surface = df[~df["is_subsurface"]]
     assert surface.groupby(["composition", "facet", "adsorbate"])["is_min_site"].any().all()
+
+
+# ---------- A1b selection and Phase 1 gate ----------
+
+def test_composition_key_is_order_independent():
+    from catscreen.a_structures import composition_key
+    assert composition_key("Ni3Cu") == composition_key("CuNi3")
+    assert composition_key("Ni3Cu") != composition_key("NiCu")
+
+
+def test_select_targets_matches_reordered_formula_and_blocks_overlap():
+    from catscreen.a_structures import select_targets
+    raw = pd.DataFrame([_row(1, "CuNi3", "C", -1.0, "hollow|A_A_A|FCC"), _row(2, "Pt", "C", -0.5, "ontop|A")])
+    df = clean(raw, CFG_A)
+    cfg = {"structures": {"adsorbates": ["C"], "calibration": ["Pt"], "test": ["Ni3Cu"], "demo": []}}
+    got = select_targets(df, cfg)
+    assert sorted(zip(got["role"], got["composition"])) == [("calibration", "Pt"), ("test", "CuNi3")]
+    cfg["structures"]["test"] = ["Pt"]
+    with pytest.raises(ValueError, match="overlap"):
+        select_targets(df, cfg)
+
+
+def test_configured_calibration_and_test_are_disjoint():
+    from catscreen.a_structures import composition_key
+    s = CFG_A["structures"]
+    assert not {composition_key(c) for c in s["calibration"]} & {composition_key(c) for c in s["test"]}
+
+
+def test_phase1_gate_reports_failures():
+    from catscreen.a_clean import phase1_gate
+    df = clean(pd.DataFrame([_row(1, "Pt", "C", -0.5, "ontop|A")]), CFG_A)
+    ok, text = phase1_gate(df, CFG_A, server_total=2, raw_rows=1)
+    assert not ok and "FAIL" in text and "totalCount" in text
