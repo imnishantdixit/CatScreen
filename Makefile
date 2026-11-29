@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-.PHONY: phase6 acceptance docker-build docker-smoke docker-save release phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: catchup verify-labels phase6 acceptance docker-build docker-smoke docker-save release phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
@@ -38,6 +38,15 @@ clean-a:        ## A2 clean + Phase 1 gate + report + 20-row hand-check sheet
 	$(PY) -m catscreen.a_clean
 structures-a:   ## A1b download Mamun slabs for calibration/test/demo surfaces
 	$(PY) -m catscreen.a_structures
+catchup:        ## once CATHUB_API_KEY is in .env: Module A data -> label check -> train -> UMA (if weights) -> image
+	$(MAKE) probe-a data-a clean-a structures-a verify-labels
+	$(MAKE) test phase2
+	@if $(PY) -c "import sys; from catscreen.app_core import uma_checkpoint; sys.exit(uma_checkpoint() is None)"; \
+	  then $(MAKE) uma-a uma-bench; else echo "UMA weights not installed: skipping Phase 3 (app shows UMA as pending)"; fi
+	$(MAKE) phase6
+verify-labels:  ## A2b check the site-label A/B assumption against the downloaded DFT geometries
+	$(PY) -m catscreen.a_verify_labels
+
 IMAGE ?= catscreen:demo
 WITH_UMA ?= $(if $(wildcard docker/weights/*.pt),1,0)
 MIN_FREE_GB ?= 8

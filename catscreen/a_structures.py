@@ -116,7 +116,8 @@ def main(schema: bool = False) -> None:
                 seen[s["aseId"]] = (f, n, energy)
             rows.append({
                 "role": r["role"], "composition": r["composition"], "facet": r["facet"],
-                "adsorbate": r["adsorbate"], "site_type": r["site_type"], "energy_eV_label": r["energy_eV"],
+                "adsorbate": r["adsorbate"], "site_type": r["site_type"],
+                "site_ensemble": r.get("site_ensemble"), "energy_eV_label": r["energy_eV"],
                 "kind": kind, "system_name": s["name"], "ase_id": s["aseId"],
                 "dft_total_energy_eV": energy, "file": f.name, "n_atoms": n,
             })
