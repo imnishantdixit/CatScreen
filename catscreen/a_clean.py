@@ -86,7 +86,7 @@ def parse_site(sites_raw, adsorbate: str | None) -> tuple[str | None, str | None
         label = next(iter(sites.values()))
     if not isinstance(label, str):
         return None, None
-    parts = label.split("|")
+    parts = label.replace("*", "").split("|")
     site_type = parts[0].strip().lower() or None
     site_type = {"top": "ontop", "atop": "ontop"}.get(site_type, site_type)
     ensemble = parts[1].strip() if len(parts) > 1 else None
@@ -113,6 +113,9 @@ def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     site = [parse_site(s, a) for s, a in zip(raw["sites"], df["adsorbate"])]
     df["site_type"] = [s[0] for s in site]
     df["site_ensemble"] = [s[1] for s in site]
+    # Mamun labels adsorbates that sank below the top layer as 'subsurface'; kept for the record
+    # but excluded from the surface minimum and from screening (docs/mamun_setup.md).
+    df["is_subsurface"] = df["site_type"].eq("subsurface")
     df["dft_functional"] = raw.get("dftFunctional")
     df["reaction_systems"] = raw.get("reactionSystems")
 
@@ -135,7 +138,8 @@ def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         log.warning("%d rows have an unparsed site label; kept, site features will be NaN", unknown_site)
 
     key = ["composition", "facet", "adsorbate"]
-    df["is_min_site"] = df["energy_eV"] == df.groupby(key)["energy_eV"].transform("min")
+    surface_min = df["energy_eV"].where(~df["is_subsurface"]).groupby([df[k] for k in key]).transform("min")
+    df["is_min_site"] = (df["energy_eV"] == surface_min) & ~df["is_subsurface"]
     log.info("kept %d / %d rows; %d unique surfaces", len(df), n0, df.groupby(["composition", "facet"]).ngroups)
     return df.reset_index(drop=True)
 

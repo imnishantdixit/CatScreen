@@ -25,7 +25,7 @@ These are ranked by how much they affect credibility in front of an expert.
 | 9 | **xTB in vacuum, neutral species.** | In 1 M HCl many inhibitors (amines, thiosemicarbazones) are protonated. Vacuum GFN2 gaps are qualitative. | Run GFN2 with `--alpb water`. Compute neutral and N-protonated forms for basic sites and keep both feature sets. Add condensed Fukui indices (`xtb --vfukui`) on heteroatoms. Use the lowest of ~5 ETKDGv3 conformers, not one embed. |
 | 10 | **Feature filtering before the split** (drop |r|>0.95 on the full table). | Minor leakage, but easy to catch in review. | Put variance/correlation filtering inside the sklearn `Pipeline` so it's fitted per CV fold. |
 | 11 | **Point predictions only.** | An expert will ask for error bars. | Add **split-conformal intervals** per adsorbate (Module A) and per model (Module B). The app shows `−1.23 ± 0.21 eV (90%)`. Check that error grows with AD distance (plot it). |
-| 12 | **UMA weights baked into a Docker image** | UMA weights are gated under the FAIR Chemistry licence. Giving the image to an outside party may breach redistribution terms. | Keep the image **internal and on the demo laptop only**. Don't hand the image to Dr. Khan. Read the licence on Day 1. |
+| 12 | **UMA weights baked into a Docker image** | *Checked on Day 0 (`docs/uma_license.md`):* FAIR Chemistry License v1 **allows redistribution** of weights and derivatives with no non-commercial clause, on 3 conditions: pass on the same terms with a copy of the licence, credit UMA in publications, and follow the Acceptable Use Policy (no military, nuclear or ITAR uses). | Put `LICENSE-UMA` and the AUP inside the image and show them on the Home page. Handing the image to a client is allowed. Screen client use cases against the AUP. |
 | 13 | **DFT export without physics settings** | A bare POSCAR or QE input isn't runnable, and Ni/Co/Fe need spin polarisation. | Export selective dynamics (fixed layers), an INCAR/KPOINTS template (ISPIN=2 with MAGMOM for magnetic elements, dipole correction), and QE pseudopotential placeholders, plus a README with the reference energies used. |
 
 ---
@@ -36,6 +36,12 @@ These are ranked by how much they affect credibility in front of an expert.
 - Python 3.11.9 (pyenv). **No conda and no xtb installed.** Install Miniforge.
 - 12 cores, **14 GB RAM** (spec says 16), **GTX 1650 with 4 GB VRAM** (spec says 8 GB+). UMA-s inference on slabs of about 40 atoms should fit in 4 GB; batch size is 1. Fall back to CPU if it runs out of memory.
 - Docker is installed.
+
+**Environment as built on Day 0** (replaces the guide's conda recipe; see `docs/phase0_status.md`):
+- A project `.venv` (Python 3.11.9) with `requirements.lock`. Conda/micromamba installation was blocked by the permission policy on this machine.
+- **CPU torch 2.13** (fairchem-core 2.26 pins `torch~=2.13.0`). fairchem is installed with `--no-deps`, skipping `cuda-python` and `nvidia-cutlass-dsl`, which pull about 3 GB of CUDA libraries.
+- **tblite 0.8 (GFN2-xTB, ALPB water) replaces the xtb executable** for Phase 4, called from Python with no subprocess or output parsing. It's tested on the demo molecule.
+- The UMA checkpoint `uma-s-1p2p1` is **2.33 GB** (not ~1 GB), so the Docker image is about 5.5 GB.
 
 ---
 
@@ -97,7 +103,7 @@ catscreen/
 1. **A1 fetch** (`a_fetch.py`): cursor pagination (≤500/page), retry with backoff, resume from the last cursor, write `mamun_raw.parquet`. Assert that the row count matches `totalCount`.
 2. **A1b structures** (`a_structures.py`, new): for the ~50 surfaces the demo will use, plus calibration and test surfaces, pull the slab and adsorbate geometries and save them as `.traj`.
 3. **A2 clean** (`a_clean.py`):
-   - Parse the adsorbate from `products` and the gas references from `Equation`. **Record the reference set** (expected H₂, H₂O, CH₄, NH₃, H₂S; verify).
+   - Parse the adsorbate from `products` and the gas references from `Equation`. **Record the reference set** (confirmed from the paper: H₂, N₂, CH₄, H₂O, H₂S; see `docs/mamun_setup.md`).
    - Keep C, O, H, N, S, CH, CH₂, CH₃, OH. Keep the energy window −8 to +4 eV.
    - Parse `sites` into `site_type` and `site_ensemble` (e.g. A_A_B).
    - **Keep every site row**, and add an `is_min_site` flag (see review #1).
@@ -156,7 +162,7 @@ catscreen/
 1. **Protocol** (`a_uma.py`)
    - `uma-s-1p2p1`, `task_name="oc20"`, device auto (GPU 4 GB, else CPU).
    - Slabs: Mamun geometries from Phase 1. Fallback: ASE-built L1₂/L1₀ with the correct ordering, labelled "approximate".
-   - Bottom 2 layers fixed. LBFGS with fmax 0.05, 300 steps (demo-speed mode: 3×3×3 slab, fmax 0.1).
+   - **Match Mamun's model: 3-layer 2×2 slab, 0.25 ML, bottom 2 layers fixed** (from the paper; the guide's 3×3×4 slab is a different coverage). LBFGS with fmax 0.05, 300 steps (demo-speed mode: fmax 0.1).
    - Initial sites: top, bridge, fcc, hcp. Take the min over the non-anomalous ones.
    - Anomaly checks: adsorbate–surface distance above a threshold (desorbed), H–X bond broken (dissociated), adsorbate moved to a different site class, max slab displacement above 0.5 Å (reconstruction).
    - ΔE_raw = E(slab+ads) − E(slab) − Σ nᵢ·μᵢ, with μᵢ from the same references as Mamun (computed consistently, or absorbed into the offset).
@@ -179,7 +185,7 @@ catscreen/
 
 1. **Descriptors** (`b_features.py`)
    - RDKit 2D (`CalcMolDescriptors`), Morgan fingerprints (for AD and similarity only).
-   - xTB GFN2 with `--alpb water`, lowest of 5 conformers: HOMO, LUMO, gap, dipole, χ = −(H+L)/2, η = (L−H)/2, ΔN (electron transfer to Fe, with the stated work-function convention), and max Fukui f⁻ on N/S/O. Neutral and protonated variants. Cache by InChIKey. Timeouts handled; failures logged.
+   - GFN2-xTB via **tblite** (Python API) with ALPB water, lowest of 5 conformers: HOMO, LUMO, gap, dipole, χ = −(H+L)/2, η = (L−H)/2, ΔN (electron transfer to Fe, with the stated work-function convention), and max Fukui f⁻ on N/S/O. Neutral and protonated variants. Cache by InChIKey. Timeouts handled; failures logged.
 2. **Model** (`b_train.py`)
    - Scaffold split, 80/20, once, seeded. **The test set is locked**: its hash is written to the model card and checked in CI.
    - Candidates: ridge, RF, GBM, plus PLS (standard in QSPR and expected by reviewers). Targets: IE% and logit(IE/100).
@@ -267,7 +273,9 @@ Engineering:
 | Module B under 120 clean molecules | End of Phase 1 | Present it as a "pilot model" with CV spread, lean on Module A, and offer data curation in Phase 1 |
 | 4 GB GPU runs out of memory | First UMA run | CPU with 12 cores; demo from cache |
 | Docker image over 8 GB | Day 2 size estimate | CPU torch, drop unused fairchem extras, multi-stage build |
-| UMA licence blocks image distribution | Day 1 licence read | Image stays on team hardware; client gets the app link during the meeting only |
+| UMA licence blocks image distribution | **Resolved Day 0:** redistribution allowed with licence copy + AUP | Ship `LICENSE-UMA` in the image |
+| **Dev laptop disk: 11 GB free of 468 GB** (found Day 0) | `df -h` | CPU-only torch locally; build Docker on the GPU box or after reclaiming Docker cache (~67 GB reclaimable); Materials Cloud fallback (27 GB) is impossible on this laptop |
+| **Catalysis-Hub now needs an API key** (found Day 0) | 401 "Missing API key" | Free ORCID-linked key; endpoint moved to api-catalysis-hub.slac.stanford.edu |
 | Catalysis-Hub structures unavailable | Day 1 API probe | ASE-built ordered slabs labelled "approximate" |
 
 ---

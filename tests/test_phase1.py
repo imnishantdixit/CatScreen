@@ -47,6 +47,14 @@ def test_site_parsing():
     assert parse_site('{"C": "hollow|A_A_B|FCC"}', "C") == ("hollow", "A_A_B")
     assert parse_site('{"O": "top|A"}', "O") == ("ontop", "A")
     assert parse_site(None, "C") == (None, None)
+    assert parse_site('{"C": "subsurface*"}', "C") == ("subsurface", None)
+    assert parse_site('{"N": "4fold|A_A_B_B*"}', "N") == ("4fold", "A_A_B_B")
+
+
+def test_subsurface_never_counts_as_surface_minimum():
+    raw = pd.DataFrame([_row(1, "Pt", "H", -0.9, "subsurface"), _row(2, "Pt", "H", -0.3, "hollow|A_A_A|FCC")])
+    df = clean(raw, CFG_A).set_index("id")
+    assert df["is_min_site"].to_dict() == {"r1": False, "r2": True}
 
 
 def _row(i, comp, ads, energy, site):
@@ -115,4 +123,5 @@ def test_mamun_contract():
     assert df["energy_eV"].between(lo, hi).all()
     assert df[["adsorbate", "composition", "facet", "energy_eV"]].notna().all().all()
     assert set(df["adsorbate"]) <= set(CFG_A["adsorbates"])
-    assert df.groupby(["composition", "facet", "adsorbate"])["is_min_site"].any().all()
+    surface = df[~df["is_subsurface"]]
+    assert surface.groupby(["composition", "facet", "adsorbate"])["is_min_site"].any().all()

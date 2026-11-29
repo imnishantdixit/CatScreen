@@ -1,0 +1,19 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      # Light test env only: Phase 1 tests need no torch/fairchem. Heavy deps are covered by
+      # requirements.lock + the Docker build in Phase 6.
+      - run: pip install pandas pyarrow pyyaml openpyxl requests "rdkit==2026.9.*" pytest ruff
+      - run: ruff check catscreen tests
+      - run: pytest -q
