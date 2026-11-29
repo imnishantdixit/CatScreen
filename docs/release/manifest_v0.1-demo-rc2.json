@@ -1,16 +1,16 @@
 {
   "tag": "v0.1-demo-rc2",
-  "git_sha": "8851a17",
-  "created_utc": "2026-11-29T16:36:59+00:00",
+  "git_sha": "0393998",
+  "created_utc": "2026-11-29T18:02:45+00:00",
   "artifacts": {
     "models/a_model_card.json": "fdaa9cf6bc0e38e9f68ed04d68da28ee7cd64f4237c0b21dd151211725735404",
     "models/a_xgb.joblib": "8600242c55720193dcda9882ff928782c543c1f096129bdddee71415243560ea",
     "models/a_xgb.joblib.meta.json": "ef8370f2a809ba1c834c7400a8b8002f4b750b2b5a6e946e5ebfc3c0773e21b8",
-    "models/acceptance.json": "000338f8f124c835eef974396769e2ea2c7984b0b6e7cf63938a9b56616ef4c7",
+    "models/acceptance.json": "09c0cf6b53972f9602b592f6b745b99510fa9f22359cc5b13c929a9337b24eb1",
     "models/b_model.joblib": "5ec20d1aa65fb635a167d20c3e8a0677cb77c0aaa083e4f8d66d5b7611844931",
     "models/b_model_card.json": "0268b7ef8d0cfbf94b207ff34655d6721897b0e2cc5655606140a13681d22380",
     "models/b_model_rdkit.joblib": "6adf737134276b890eac038ad4241d0777f3422a7336f8988959f82f7d733e58",
-    "models/golden_predictions.json": "c477053b4ae0b3b2a32826b2090f8dc839d4e30238adff96194cabed638acd40",
+    "models/golden_predictions.json": "a82b1e33a9862c0438ffa305975d5eaec9cba6bf0742860cb0abe2d92f1c84ea",
     "data/processed/a_features.parquet": "3ea9255f9cb476e30310c96165c158084d68311c3ae35e19fb881bdc6f17e946",
     "data/processed/a_features.parquet.meta.json": "b577be57a736fe5eb907f4f840cdac73acf4f526700b83e90f3a83d9d895869b",
     "data/processed/a_oof.parquet": "287c3d08273394864a87536051b11ce2dcebda0cc0c4fdb3edc761a4d71bd73b",
@@ -36,8 +36,8 @@
     "data/processed/mamun_handcheck.csv": "7bdc22047c9f04f284928dab726278320e89b0722de356e773947a729b048fa3",
     "data/processed/screening_map.parquet": "9065ce28940dad83b4b1bece16f9f12dc787e920ac36b5bb903aeb8ec6e0f8d9",
     "data/processed/screening_map.parquet.meta.json": "0a3486247b9971ee7768484ca0ffa47d765f1f456058ff97c9d8d02384c56e9e",
-    "data/processed/structures_manifest.parquet": "51eeb58c7252f2ddf2ed98a97214034f9d6dd23998d83b3a3d116478a8350b3a",
-    "data/processed/structures_manifest.parquet.meta.json": "e7d01b383d79eed8a799532d22e4a9884958f69228e30e916a7c72964a0dd32e",
+    "data/processed/structures_manifest.parquet": "01f799de82e9867e40f8727ceeaf22d3559cffc8bf1695fd5858b0a0d24fa2d4",
+    "data/processed/structures_manifest.parquet.meta.json": "13741f2b67a9b59ce3c5123a9d4b14c5e04fc21ebe00db6325e7967ffd28014c",
     "data/cache/xtb/ABLDXLKBYNFYGM-UHFFFAOYSA-N.json": "69de37f5bf498dd1d4b402a9ba286a87ecbbcecf66cd7672efe84cc0e83c6b65",
     "data/cache/xtb/ADKNUYXJQCFWDU-UHFFFAOYSA-N.json": "7d2d738dbb78f30d6c597905e2d27ae9dcf6b61b0bb53b1cc28523e6c597a5ed",
     "data/cache/xtb/AHFJFUWCUGMCKY-ZZIIXHQDSA-N.json": "81fe6601ae5a73384da873f9ae91a82bc4d3f045f2e8b0b9b59593577bbd1971",
@@ -570,6 +570,7 @@
     "licenses/LICENSE-UMA.txt": "03615730ee5e3d8b0bdd271128a4efca742921272577c6393cdcb34553fc8c30"
   },
   "image_tarballs": {
+    "catscreen_0393998.tar.gz": "0edb0c674540e137ceed88eeb79825bc1645952bb0ae80cf6432c994bc9f2a07",
     "catscreen_8851a17.tar.gz": "ecb732553ca06035779e4163b4d21a57dee8b548b706358666a8383ab9170848"
   },
   "acceptance": [
@@ -596,7 +597,7 @@
     {
       "check": "App speed",
       "status": "met",
-      "evidence": "this machine: prediction 0.474 s; page load \u2264 1.2 s (first visit \u2264 1.9 s). Re-measure on the demo laptop."
+      "evidence": "this machine: prediction 0.548 s; page load \u2264 1.4 s (first visit \u2264 2.6 s). Re-measure on the demo laptop."
     },
     {
       "check": "Offline",
@@ -606,7 +607,7 @@
     {
       "check": "Fresh install",
       "status": "pending",
-      "evidence": "this machine: healthy after 6.5 s with --network none, pages {'Home.py': 'ok', 'pages/1_Catalyst_Screener.py': 'ok', 'pages/2_Screening_Map.py': 'ok', 'pages/3_Inhibitor_QSAR.py': 'ok'}; second laptop still to do"
+      "evidence": "this machine: healthy after 6.4 s with --network none, pages {'Home.py': 'ok', 'pages/1_Catalyst_Screener.py': 'ok', 'pages/2_Screening_Map.py': 'ok', 'pages/3_Inhibitor_QSAR.py': 'ok'}; second laptop still to do"
     }
   ]
 }

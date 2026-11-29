@@ -14,17 +14,17 @@
 | `tests/test_phase6.py` | Guide's automated checks (no missing feature values, energy window, no alloy in train and test, golden predictions reproduce), acceptance on preview / empty workdirs, Dockerfile/.dockerignore/lock static checks, local UMA checkpoint, manifest coverage. |
 | `make phase6` | build → no-network smoke → acceptance → rebuild (so the image carries the report) → save → hash. |
 
-## Results on this machine
-- Image `catscreen:demo`: **2.27 GB** (no UMA: torch/fairchem left out because no weights exist yet). Saved as `dist/catscreen_d4d50d7.tar.gz`, **0.89 GB**, sha256 `d822c5d9…74c8` (also in `dist/SHA256SUMS` and the manifest).
-- `--network none`: healthy after **6.4 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host); a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
-- Tests: 90 passed, 3 skipped (Module A data checks wait for the Mamun data). Lint clean.
-- Disk: build cache pruned with your approval (10.9 GB); 15 GB free now.
+## Results on this machine (updated 29 Nov 2026, commit `0393998`, real Module A model)
+- Image `catscreen:demo`: **2.35 GB** (no UMA: torch/fairchem left out because no weights exist yet). Saved as `dist/catscreen_0393998.tar.gz`, **0.91 GB**, sha256 `0edb0c67…2a07` (also in `dist/SHA256SUMS` and `docs/release/manifest_v0.1-demo-rc2.json`).
+- `--network none`: healthy after **6.3 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host). Earlier run: a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
+- Tests: 98 passed. Lint: one import-order issue (`ruff` I001) in `tests/test_phase1.py`, fixable with `ruff check --fix`.
+- Disk: 12 GB free.
 
 ## Acceptance table (as shipped in the image)
 | Check | Status |
 |---|---|
-| Module A atomic MAE ≤ 0.25 eV | pending: needs the Mamun data (API key) |
-| Module A CHₓ/OH ≤ 0.35 eV or hidden | pending: same |
+| Module A atomic MAE ≤ 0.25 eV | **not met**: C 0.194, H 0.121, O 0.224, S 0.156 pass; N 0.254 misses and is hidden by default |
+| Module A CHₓ/OH ≤ 0.35 eV or hidden | met: CH 0.176, CH₂ 0.229, CH₃ 0.154, OH 0.170 |
 | UMA Spearman ρ ≥ 0.8 | pending: UMA weights gated |
 | Module B external R² ≥ 0.6 | **not met**, 0.405 (RMSE 9.0); shown on the Validation panel |
 | App speed | met on this machine; re-measure on the demo laptop |
