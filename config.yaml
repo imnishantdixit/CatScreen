@@ -1,0 +1,32 @@
+# CatScreen configuration — single source of truth for paths and science choices.
+paths:
+  raw: data/raw
+  processed: data/processed
+  structures: data/structures
+  cache: data/cache
+  models: models
+
+catalysis_hub:
+  # api.catalysis-hub.org now 301-redirects here; an ORCID-linked API key is required
+  # (free: https://api-catalysis-hub.slac.stanford.edu/auth/login). Set CATHUB_API_KEY in .env.
+  url: https://api-catalysis-hub.slac.stanford.edu/graphql
+  pub_id: MamunHighT2019
+  page_size: 500
+  timeout_s: 90
+  max_retries: 5
+
+module_a:
+  adsorbates: [C, O, H, N, S, CH, CH2, CH3, OH]
+  atomic: [C, O, H, N, S]
+  energy_window_eV: [-8.0, 4.0]
+
+module_b:
+  metal_family: [carbon steel, mild steel]
+  medium_family: [HCl]
+  duplicate_ie_tolerance: 5.0
+  demo_holdout_similarity: 0.8
+  demo_molecules:
+    - name: cinnamaldehyde thiosemicarbazone
+      smiles: "NC(=S)N/N=C/C=C/c1ccccc1"
+
+seed: 42

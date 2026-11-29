@@ -1,0 +1,25 @@
+{
+  "artifact": "inhibitors_collected.csv",
+  "sha256": "19b9763400fff5c161a4eeb71c5f8ed0b6bb73b88ec164df8faa85cadf3335dd",
+  "created_utc": "2026-11-29T06:52:32+00:00",
+  "git_sha": "uncommitted",
+  "inputs": {
+    "Fe-HCl-317_dataset.xlsx": "c54c85818c8383b9552ce053c12083a24cb1bda9bd480070dd744920f0053661",
+    "ijms-2022-drugs_supplementary.xlsx": "603b06b108bcf07f6fc914c9c68002a5653b04d2f37c064513f5770f7e569bf6"
+  },
+  "rows": 399,
+  "columns": [
+    "name",
+    "smiles",
+    "ie_percent",
+    "log_conc_M",
+    "temp_C",
+    "method",
+    "metal",
+    "medium",
+    "source",
+    "doi",
+    "licence_note",
+    "primary_family"
+  ]
+}

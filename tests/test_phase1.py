@@ -1,0 +1,118 @@
+"""Phase 1 tests: Module A parsers/cleaning on synthetic Catalysis-Hub-shaped rows, Module B curation,
+and data-contract checks that run on the real artifacts once they exist."""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+
+import pandas as pd
+import pytest
+
+from catscreen.a_clean import (
+    adsorbate_from_products,
+    bulk_structure,
+    clean,
+    gas_references,
+    parse_composition,
+    parse_site,
+)
+from catscreen.b_curate import CurationError, counterions, standardise
+from catscreen.common.io import ROOT, load_config
+
+CFG_A = load_config()["module_a"]
+
+
+# ---------- Module A parsers ----------
+
+def test_adsorbate_and_references():
+    assert adsorbate_from_products({"CH2star": 1.0}) == "CH2"
+    assert adsorbate_from_products({"Cstar": 1.0, "Ostar": 1.0}) is None  # ambiguous
+    assert gas_references({"CH4gas": 1.0, "H2gas": -2.0, "star": 1.0}) == "CH4,H2"
+
+
+@pytest.mark.parametrize("formula,expected,structure", [
+    ("Pt", {"Pt": 1}, "A1"),
+    ("Ni3Cu", {"Ni": 3, "Cu": 1}, "L1_2"),
+    ("CuNi", {"Cu": 1, "Ni": 1}, "L1_0"),
+    ("Ni2Cu", {"Ni": 2, "Cu": 1}, "other"),
+])
+def test_composition_and_structure(formula, expected, structure):
+    comp = parse_composition(formula)
+    assert comp == Counter(expected)
+    assert bulk_structure(comp) == structure
+
+
+def test_site_parsing():
+    assert parse_site('{"C": "hollow|A_A_B|FCC"}', "C") == ("hollow", "A_A_B")
+    assert parse_site('{"O": "top|A"}', "O") == ("ontop", "A")
+    assert parse_site(None, "C") == (None, None)
+
+
+def _row(i, comp, ads, energy, site):
+    return {
+        "id": f"r{i}", "reactionEnergy": energy, "surfaceComposition": comp, "facet": "111",
+        "reactants": json.dumps({"CH4gas": 1.0, "H2gas": -2.0, "star": 1.0}),
+        "products": json.dumps({f"{ads}star": 1.0}), "sites": json.dumps({ads: site}),
+        "Equation": "CH4(g) - 2.0H2(g) + * -> C*", "dftFunctional": "BEEF-vdW", "reactionSystems": "[]",
+    }
+
+
+def test_clean_keeps_all_sites_and_flags_minimum():
+    raw = pd.DataFrame([
+        _row(1, "Ni3Cu", "C", -1.0, "hollow|A_A_A|FCC"),
+        _row(2, "Ni3Cu", "C", -0.4, "ontop|A"),
+        _row(3, "Ni3Cu", "C", 9.0, "bridge|A_B"),     # outside energy window
+        _row(4, "Ni3Cu", "H2O", -0.2, "ontop|A"),     # out-of-scope adsorbate
+    ])
+    df = clean(raw, CFG_A)
+    assert list(df["id"]) == ["r1", "r2"]
+    assert df.set_index("id")["is_min_site"].to_dict() == {"r1": True, "r2": False}
+    assert set(df["element_pair"]) == {"Cu,Ni"}
+    assert set(df["gas_references"]) == {"CH4,H2"}
+
+
+# ---------- Module B curation ----------
+
+def test_standardise_strips_counterion_and_canonicalises():
+    smi, key = standardise("C[N+](C)(C)CCCCCCCCCCCC.[Br-]")
+    assert "Br" not in smi and len(key) == 27
+    assert standardise("c1ccccc1O")[1] == standardise("Oc1ccccc1")[1]
+
+
+@pytest.mark.parametrize("bad,reason", [("not_a_smiles", "invalid"), ("O", "no carbon"),
+                                        ("CC[Fe]", "non-organic"), (float("nan"), "missing")])
+def test_standardise_rejects_with_reason(bad, reason):
+    with pytest.raises(CurationError, match=reason):
+        standardise(bad)
+
+
+def test_counterions_recorded():
+    assert counterions("C[N+](C)(C)CCCCCCCCCCCC.[Br-]") == "[Br-]"
+    assert counterions("c1ccccc1") == ""
+
+
+# ---------- data contracts on real artifacts (skipped until produced) ----------
+
+CURATED = ROOT / "data/processed/inhibitors_curated.csv"
+MAMUN = ROOT / "data/processed/mamun_clean.parquet"
+
+
+@pytest.mark.skipif(not CURATED.exists(), reason="run b_collect + b_curate first")
+def test_inhibitor_contract():
+    df = pd.read_csv(CURATED, keep_default_na=False)
+    demo_key = standardise(load_config()["module_b"]["demo_molecules"][0]["smiles"])[1]
+    assert demo_key not in set(df["inchikey"]), "demo molecule leaked into training data"
+    assert df["ie_percent"].astype(float).between(0, 100).all()
+    assert not df.duplicated(["inchikey", "counterion"]).any()
+    assert df["medium"].eq("1 M HCl").all(), "primary set must be a single condition family"
+
+
+@pytest.mark.skipif(not MAMUN.exists(), reason="run a_fetch + a_clean first (needs CATHUB_API_KEY)")
+def test_mamun_contract():
+    df = pd.read_parquet(MAMUN)
+    lo, hi = CFG_A["energy_window_eV"]
+    assert df["energy_eV"].between(lo, hi).all()
+    assert df[["adsorbate", "composition", "facet", "energy_eV"]].notna().all().all()
+    assert set(df["adsorbate"]) <= set(CFG_A["adsorbates"])
+    assert df.groupby(["composition", "facet", "adsorbate"])["is_min_site"].any().all()
