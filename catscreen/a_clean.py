@@ -108,6 +108,12 @@ def clean(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     df["elements"] = comp.map(lambda c: ",".join(sorted(c)))
     df["element_pair"] = df["elements"]  # unordered element set = strict split group
     df["n_elements"] = comp.map(len)
+    # Mamun site labels use A/B. Assumption (paper example 'Ru3Mo' -> 'hollow|A_A_A'): A is the
+    # first element written in surfaceComposition. VERIFY on the probe for L1_0 (AB) alloys.
+    order = comp.map(list)
+    df["element_A"] = order.map(lambda e: e[0] if e else None)
+    df["element_B"] = order.map(lambda e: e[1] if len(e) > 1 else e[0] if e else None)
+    df["frac_A"] = comp.map(lambda c: next(iter(c.values())) / sum(c.values()) if c else None)
     df["bulk_structure"] = comp.map(bulk_structure)
     df["facet"] = raw["facet"].astype(str).str.strip("()")
     site = [parse_site(s, a) for s, a in zip(raw["sites"], df["adsorbate"])]

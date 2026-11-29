@@ -1,7 +1,18 @@
 PY := .venv/bin/python
-.PHONY: phase1 probe-a schema-a data-a clean-a structures-a data-b test lint
+.PHONY: phase1 phase2 probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
+
+phase2: features-a train-a screen-a  ## Module A descriptors, model, validation, screening map
+
+features-a:     ## A3 descriptors (Magpie context + binding-site block)
+	$(PY) -m catscreen.a_features
+train-a:        ## A4 XGBoost + baselines + conformal + AD over 3 split types (~20-40 min on CPU)
+	$(PY) -m catscreen.a_train
+train-a-quick:  ## A4 plumbing check: 150 trees, no leave-one-metal-out
+	$(PY) -m catscreen.a_train --quick
+screen-a:       ## A4b screening map for every surface x adsorbate
+	$(PY) -m catscreen.a_screen
 
 probe-a:        ## 2-row API probe: check field names and site-label format
 	$(PY) -m catscreen.a_fetch --probe

@@ -29,6 +29,16 @@ module_a:
     test: [Pt3Ni, Cu3Pt, Pd3Ag, Ni3Fe, Co3Pt, CuPd, NiPt, AuAg, Ni3Ga, PdZn]
     demo: [Ni, Pt, Cu, Ni3Cu, Cu3Ni, NiCu]
 
+  model:
+    xgb: {n_estimators: 800, max_depth: 8, learning_rate: 0.05, subsample: 0.8,
+          colsample_bytree: 0.8, min_child_weight: 3, tree_method: hist}
+    n_folds: 5
+    lomo_metals: [Ni, Pt, Cu, Pd, Co]   # leave-one-metal-out stress test
+    conformal_alpha: 0.10               # 90 % intervals
+    ad_k: 5
+    ad_percentile: 95
+    targets_eV: {atomic: 0.25, hydrogenated: 0.35}
+
 module_b:
   metal_family: [carbon steel, mild steel]
   medium_family: [HCl]

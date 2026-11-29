@@ -40,8 +40,14 @@ def get_logger(name: str) -> logging.Logger:
     return logging.getLogger(name)
 
 
+def workdir() -> Path:
+    """Root for data/ and models/. CATSCREEN_WORKDIR redirects all artifacts (used by tests so a
+    synthetic dry run can never overwrite real data)."""
+    return Path(os.environ.get("CATSCREEN_WORKDIR", ROOT))
+
+
 def path(key: str, *parts: str) -> Path:
-    p = ROOT / load_config()["paths"][key]
+    p = workdir() / load_config()["paths"][key]
     p.mkdir(parents=True, exist_ok=True)
     return p.joinpath(*parts)
 

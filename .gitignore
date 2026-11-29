@@ -9,3 +9,5 @@ data/cache/
 models/*.joblib
 .pytest_cache/
 .ruff_cache/
+reports/
+models/*.json
