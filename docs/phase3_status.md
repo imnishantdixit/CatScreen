@@ -51,3 +51,16 @@ Run: `CATSCREEN_UMA_DIR=$PWD/docker/weights HF_HUB_OFFLINE=1 make phase3` (about
 - **Anomalies:** 25 % of relaxations flagged (migrated 173, unconverged 28, reconstructed 25, desorbed 9); the minimum is taken over non-anomalous sites only, and no surface was left with all sites anomalous.
 - **Speed:** median 3.0 s per site in the run, 7.8 s per site in the benchmark; a full surface takes about 96 s, so the app uses cached UMA results only.
 - **Export:** `reports/export/catscreen_O.zip`, 10 surfaces.
+
+### Linear calibration (30 Nov 2026, `module_a.uma.calibration: linear`)
+Refit on the same 865 cached relaxations; slope and intercept per adsorbate fitted on the 18 pure-metal calibration surfaces only, test surfaces only scored. ρ cannot change (positive slopes keep the order), so the gate result is unchanged.
+
+| Adsorbate | Slope | Calibration LOO MAE offset → linear (eV) | Test MAE offset → linear (eV) | Test sign agreement |
+|---|---|---|---|---|
+| C | 0.98 | 0.24 → 0.26 | 0.31 → 0.31 | 100 % → 100 % |
+| H | 1.75 | 0.41 → 0.26 | 0.35 → 0.38 | 80 % → 90 % |
+| N | 1.53 | 1.03 → 0.75 | 1.08 → 0.81 | 40 % → 50 % |
+| O | 0.50 | 1.78 → 1.42 | 2.17 → 1.69 | 89 % → 100 % |
+| S | 1.05 | 0.135 → 0.137 | 0.22 → 0.22 | 100 % → 100 % |
+
+Linear helps N and O but leaves O at 1.7 eV: the pure-metal fit does not fully carry over to alloys. For C and S the calibration data alone slightly prefer offset-only (slope ≈ 1). UMA absolute energies for N and O should be read as trends, not values.

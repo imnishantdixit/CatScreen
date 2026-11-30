@@ -48,6 +48,10 @@ module_a:
     #           whose oc20 task is not trained on isolated gas molecules.
     # "gas":    references computed with the same calculator, Mamun's scheme (H2, CH4, H2O, N2, H2S).
     reference: offset
+    # Per-adsorbate calibration to the DFT scale, fitted on the pure-metal calibration surfaces only.
+    # "linear": DFT = slope*raw + intercept (30 Nov 2026: UMA's scale differs from BEEF-vdW, calibration-set
+    #           slopes 0.50 for O to 1.75 for H). "offset": slope fixed to 1.
+    calibration: linear
     anomaly: {desorbed_factor: 1.5, dissociated_factor: 1.3, max_slab_disp_A: 0.5}
     spearman_target: 0.8
     live_budget_s: 90

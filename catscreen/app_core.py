@@ -245,10 +245,12 @@ def uma_live(surface: dict, adsorbate: str, calc=None) -> dict:
         raise InputError("UMA could not run on this surface.")
     runs = pd.DataFrame(ck.rows)
     s = summarise(runs).iloc[0].to_dict()
-    off = (read_json("models", "uma_calibration.json") or {}).get("calibration", {}).get(adsorbate, {}).get("offset_eV")
-    ok = off is not None and not np.isnan(s["raw_min_eV"])
-    s.update(source="live", seconds=seconds, calibrated=off is not None,
-             uma_eV=s["raw_min_eV"] + off if ok else None,
+    from catscreen.a_uma import calibrated_energy
+    cal = (read_json("models", "uma_calibration.json") or {}).get("calibration", {}).get(adsorbate)
+    e = calibrated_energy(s["raw_min_eV"], cal)
+    ok = not np.isnan(e)
+    s.update(source="live", seconds=seconds, calibrated=bool(cal),
+             uma_eV=float(e) if ok else None,
              per_site=runs[["site", "raw_eV", "anomaly", "n_steps"]])
     return s
 

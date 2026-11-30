@@ -98,7 +98,8 @@ def show_uma(u: dict) -> None:
     val = u.get("uma_eV")
     shown = ev(val) if val is not None and not pd.isna(val) else "uncalibrated"
     st.metric(f"UMA most stable {ads}* ({label})", shown,
-              help="UMA energy shifted by the per-adsorbate calibration offset")
+              help="UMA energy mapped to the DFT scale by the per-adsorbate calibration "
+                   "(fitted on pure metals only)")
     st.caption(f"Best site {u['best_site']} · {u['n_anomalous']} of {u['n_sites']} sites anomalous and "
                f"excluded · slab: {u['slab_source']}"
                + (" (approximate geometry)" if u["slab_source"] == "approximate" else ""))

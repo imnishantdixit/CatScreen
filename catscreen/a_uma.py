@@ -6,9 +6,9 @@ take the minimum over the rest, matching how the Mamun label is defined (lowest-
 
     raw_eV = E(slab+ads) - E(slab) - sum_i n_i mu_i        (mu_i = 0 in the default "offset" mode)
 
-Calibration: per adsorbate, offset-only (slope fixed to 1) on the pure-metal calibration surfaces,
-which must be disjoint from the alloy test surfaces. The fitted slope is reported as a diagnostic
-only. Validation: Spearman rho, sign agreement and MAE against Mamun DFT on the test surfaces, plus
+Calibration: per adsorbate, on the pure-metal calibration surfaces, which must be disjoint from the
+alloy test surfaces. `module_a.uma.calibration`: "linear" (default; DFT = slope*raw + intercept) or
+"offset" (slope fixed to 1). Leave-one-out MAE is reported for both. Validation: Spearman rho, sign agreement and MAE against Mamun DFT on the test surfaces, plus
 rho against the XGBoost surrogate.
 
 Calculators: "uma" (uma-s-1p2p1, task oc20; needs the gated Hugging Face weights) or "emt" (ASE EMT,
@@ -245,27 +245,62 @@ def attach_dft(summary: pd.DataFrame, dft: dict) -> pd.DataFrame:
     return s
 
 
-def calibrate(cal: pd.DataFrame) -> dict[str, dict]:
-    """Offset-only per adsorbate: offset = mean(DFT - raw). Slope is a diagnostic, never applied."""
+def _linear_ok(x: np.ndarray) -> bool:
+    return len(x) >= 3 and float(np.std(x)) > 0
+
+
+def calibrate(cal: pd.DataFrame, mode: str = "linear") -> dict[str, dict]:
+    """Per adsorbate, fitted on the calibration surfaces only.
+
+    offset : DFT = raw + offset              (offset = mean(DFT - raw))
+    linear : DFT = slope * raw + intercept   (least squares; falls back to offset below 3 points)
+    Leave-one-out MAE is reported for both, so the choice can be judged on calibration data alone.
+    """
+    if mode not in ("offset", "linear"):
+        raise ValueError(f"calibration must be offset|linear, not {mode!r}")
     out = {}
     for ads, g in cal.dropna(subset=["raw_min_eV", "dft_min_eV"]).groupby("adsorbate"):
-        resid = (g["dft_min_eV"] - g["raw_min_eV"]).to_numpy()
-        n = len(resid)
+        x, y = g["raw_min_eV"].to_numpy(), g["dft_min_eV"].to_numpy()
+        n, resid = len(x), y - x
         offset = float(resid.mean())
-        loo = [abs(resid[i] - np.delete(resid, i).mean()) for i in range(n)] if n > 1 else []
+        loo_off = [abs(resid[i] - np.delete(resid, i).mean()) for i in range(n)] if n > 1 else []
         slope = intercept = None
-        if n >= 3 and g["raw_min_eV"].std() > 0:
-            slope, intercept = (float(x) for x in np.polyfit(g["raw_min_eV"], g["dft_min_eV"], 1))
-        out[ads] = {"n": n, "offset_eV": offset, "mae_in_sample_eV": float(np.abs(resid - offset).mean()),
-                    "mae_loo_eV": float(np.mean(loo)) if loo else None,
+        loo_lin = []
+        if _linear_ok(x):
+            slope, intercept = (float(v) for v in np.polyfit(x, y, 1))
+            for i in range(n):
+                xi, yi = np.delete(x, i), np.delete(y, i)
+                if _linear_ok(xi):
+                    a, b = np.polyfit(xi, yi, 1)
+                    loo_lin.append(abs(y[i] - (a * x[i] + b)))
+        used = "linear" if mode == "linear" and slope is not None else "offset"
+        a, b = (slope, intercept) if used == "linear" else (1.0, offset)
+        loo_used = loo_lin if used == "linear" else loo_off
+        out[ads] = {"n": n, "mode": used, "slope": a, "intercept_eV": b, "offset_eV": offset,
+                    "mae_in_sample_eV": float(np.abs(y - (a * x + b)).mean()),
+                    "mae_loo_eV": float(np.mean(loo_used)) if loo_used else None,
+                    "mae_loo_offset_eV": float(np.mean(loo_off)) if loo_off else None,
+                    "mae_loo_linear_eV": float(np.mean(loo_lin)) if loo_lin else None,
                     "slope_diagnostic": slope, "intercept_diagnostic": intercept}
     return out
+
+
+def calibrated_energy(raw, c: dict | None):
+    """Apply one adsorbate's calibration entry; NaN when there is none. Older offset-only cards
+    (no slope/intercept_eV) are read as slope 1, intercept = offset."""
+    if not c:
+        return np.nan
+    slope = c.get("slope", 1.0)
+    intercept = c.get("intercept_eV", c.get("offset_eV"))
+    if slope is None or intercept is None:
+        return np.nan
+    return slope * raw + intercept
 
 
 def apply_calibration(summary: pd.DataFrame, calib: dict) -> pd.DataFrame:
     s = summary.copy()
     s["offset_eV"] = s["adsorbate"].map(lambda a: calib.get(a, {}).get("offset_eV", np.nan))
-    s["uma_eV"] = s["raw_min_eV"] + s["offset_eV"]
+    s["uma_eV"] = [calibrated_energy(r, calib.get(a)) for r, a in zip(s["raw_min_eV"], s["adsorbate"], strict=True)]
     return s
 
 
@@ -347,7 +382,7 @@ def run(calc_name: str = "uma", roles: dict[str, list[str]] | None = None, adsor
     if not dft:
         log.warning("no mamun_clean.parquet: raw energies only, no calibration or validation")
     summary = attach_dft(summary, dft)
-    calib = calibrate(summary[summary["role"] == "calibration"])
+    calib = calibrate(summary[summary["role"] == "calibration"], ucfg.get("calibration", "linear"))
     summary = apply_calibration(summary, calib)
     summary["_key"] = summary["composition"].map(composition_key)
     report = validate(summary[summary["role"] == "test"], ucfg["spearman_target"], load_surrogate())
@@ -371,7 +406,10 @@ def run(calc_name: str = "uma", roles: dict[str, list[str]] | None = None, adsor
     out["card"].write_text(json.dumps(card, indent=2, default=str))
     out["report"].parent.mkdir(parents=True, exist_ok=True)
     out["report"].write_text(json.dumps(report, indent=2, default=str))
-    log.info("calibration offsets: %s", {a: round(c["offset_eV"], 3) for a, c in calib.items()})
+    log.info("calibration (slope, intercept eV, LOO MAE offset -> used): %s",
+             {a: (c["mode"], round(c["slope"], 3), round(c["intercept_eV"], 3),
+                  c["mae_loo_offset_eV"] and round(c["mae_loo_offset_eV"], 3),
+                  c["mae_loo_eV"] and round(c["mae_loo_eV"], 3)) for a, c in calib.items()})
     log.info("validation gate: %s", report["gate"])
     return card
 

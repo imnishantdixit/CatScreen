@@ -85,10 +85,37 @@ def test_offset_only_calibration_recovers_known_shift():
     rng = np.random.default_rng(0)
     raw = rng.normal(-1, 0.5, 20)
     cal = pd.DataFrame({"adsorbate": "O", "raw_min_eV": raw, "dft_min_eV": raw + 2.3 + rng.normal(0, 0.05, 20)})
-    c = calibrate(cal)["O"]
+    c = calibrate(cal, "offset")["O"]
+    assert c["mode"] == "offset" and c["slope"] == 1.0
     assert abs(c["offset_eV"] - 2.3) < 0.05
     assert abs(c["slope_diagnostic"] - 1) < 0.1
     assert c["mae_loo_eV"] >= c["mae_in_sample_eV"]
+
+
+def test_linear_calibration_recovers_known_scale():
+    from catscreen.a_uma import apply_calibration, calibrated_energy
+    rng = np.random.default_rng(1)
+    raw = rng.normal(-6, 1.0, 18)
+    cal = pd.DataFrame({"adsorbate": "O", "raw_min_eV": raw, "dft_min_eV": 0.5 * raw + 1.9 + rng.normal(0, 0.05, 18)})
+    c = calibrate(cal, "linear")["O"]
+    assert c["mode"] == "linear"
+    assert abs(c["slope"] - 0.5) < 0.05 and abs(c["intercept_eV"] - 1.9) < 0.3
+    assert c["mae_loo_linear_eV"] < c["mae_loo_offset_eV"]          # scale mismatch: linear must win
+    assert abs(calibrated_energy(-6.0, c) - (0.5 * -6.0 + 1.9)) < 0.1
+    got = apply_calibration(cal, {"O": c})["uma_eV"].to_numpy()
+    assert np.allclose(got, c["slope"] * raw + c["intercept_eV"])
+
+
+def test_linear_calibration_falls_back_to_offset_with_too_few_points():
+    cal = pd.DataFrame({"adsorbate": "S", "raw_min_eV": [-3.0, -2.0], "dft_min_eV": [-1.0, 0.2]})
+    c = calibrate(cal, "linear")["S"]
+    assert c["mode"] == "offset" and c["slope"] == 1.0 and abs(c["intercept_eV"] - c["offset_eV"]) < 1e-12
+
+
+def test_old_offset_only_card_still_applies():
+    from catscreen.a_uma import calibrated_energy
+    assert calibrated_energy(-5.0, {"offset_eV": 3.0}) == -2.0
+    assert np.isnan(calibrated_energy(-5.0, None))
 
 
 def test_validation_gate():

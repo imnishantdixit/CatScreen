@@ -49,7 +49,9 @@ with st.expander("UMA physics check", expanded=False):
     if not u:
         st.write("No UMA calibration yet. Needs UMA access, then `make phase3`.")
     else:
-        st.write(f"{u['model']} ({u['task']}), offset-only calibration per adsorbate on pure metals; "
+        modes = {c.get("mode", "offset") for c in u["calibration"].values()}
+        kind = "linear (slope and offset)" if modes == {"linear"} else ("offset-only" if modes == {"offset"} else "mixed")
+        st.write(f"{u['model']} ({u['task']}), {kind} calibration per adsorbate on pure metals; "
                  f"validated on alloy surfaces not used for calibration. Anomaly rate "
                  f"{100 * (u['anomaly_rate_all'] or 0):.1f} %.")
         st.dataframe(pd.DataFrame(u["validation"]["per_adsorbate"]).T, width="stretch")

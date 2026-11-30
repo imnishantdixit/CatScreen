@@ -25,7 +25,7 @@
 |---|---|
 | Module A atomic MAE ≤ 0.25 eV | met: C 0.191, H 0.118, N 0.246, O 0.216, S 0.154 (N fixed by the 2000-tree retrain; the image still carries the old 800-tree model until it is rebuilt) |
 | Module A CHₓ/OH ≤ 0.35 eV or hidden | met: CH 0.172, CH₂ 0.224, CH₃ 0.152, OH 0.164 |
-| UMA Spearman ρ ≥ 0.8 | **not met**: H 0.98, N 1.00, O 0.93, S 0.95 pass; C 0.66 misses (see `docs/phase3_status.md`). Demo uses cached UMA only (96 s per surface) |
+| UMA Spearman ρ ≥ 0.8 | **not met**: H 0.98, N 1.00, O 0.93, S 0.95 pass; C 0.66 misses (see `docs/phase3_status.md`). Demo uses cached UMA only (96 s per surface). Linear calibration since 30 Nov (not yet in the saved tarball) |
 | Module B external R² ≥ 0.6 | **not met**, 0.405 (RMSE 9.0); shown on the Validation panel |
 | App speed | met on this machine; re-measure on the demo laptop |
 | Offline | met (every page with all connections blocked, and inside the container with no network); Wi-Fi-off dry run still to do |
