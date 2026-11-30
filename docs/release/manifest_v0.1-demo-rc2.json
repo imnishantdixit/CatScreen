@@ -1,20 +1,21 @@
 {
   "tag": "v0.1-demo-rc2",
-  "git_sha": "0393998",
-  "created_utc": "2026-11-29T18:02:45+00:00",
+  "git_sha": "651a884",
+  "created_utc": "2026-11-30T11:52:05+00:00",
   "artifacts": {
-    "models/a_model_card.json": "fdaa9cf6bc0e38e9f68ed04d68da28ee7cd64f4237c0b21dd151211725735404",
-    "models/a_xgb.joblib": "8600242c55720193dcda9882ff928782c543c1f096129bdddee71415243560ea",
-    "models/a_xgb.joblib.meta.json": "ef8370f2a809ba1c834c7400a8b8002f4b750b2b5a6e946e5ebfc3c0773e21b8",
-    "models/acceptance.json": "09c0cf6b53972f9602b592f6b745b99510fa9f22359cc5b13c929a9337b24eb1",
+    "models/a_model_card.json": "7ea69174b9fdecccf0f3380fe845aa73acb4905e512bf111dc63fec075468b1a",
+    "models/a_xgb.joblib": "03c4ce30eed64c0edb437d620b966b618112bced6b6be5b6a43480815e980343",
+    "models/a_xgb.joblib.meta.json": "51275712a83118edf484561a105c9406872bf7b58fcd92c4229f50cdf3baac10",
+    "models/acceptance.json": "6a94d62c1f1c81750b444abfab747281c820e7490c087ab5ef02b709f110deac",
     "models/b_model.joblib": "5ec20d1aa65fb635a167d20c3e8a0677cb77c0aaa083e4f8d66d5b7611844931",
     "models/b_model_card.json": "0268b7ef8d0cfbf94b207ff34655d6721897b0e2cc5655606140a13681d22380",
     "models/b_model_rdkit.joblib": "6adf737134276b890eac038ad4241d0777f3422a7336f8988959f82f7d733e58",
-    "models/golden_predictions.json": "a82b1e33a9862c0438ffa305975d5eaec9cba6bf0742860cb0abe2d92f1c84ea",
+    "models/golden_predictions.json": "35d34009542542f9264834306f85be671acb226d179b6b0a1f79f5fcf1f0c69a",
+    "models/uma_calibration.json": "40b44d1d3fd57bfafd1c51defdbafd92f47c46bf389b29c2ce76b5e58bea64b1",
     "data/processed/a_features.parquet": "3ea9255f9cb476e30310c96165c158084d68311c3ae35e19fb881bdc6f17e946",
     "data/processed/a_features.parquet.meta.json": "b577be57a736fe5eb907f4f840cdac73acf4f526700b83e90f3a83d9d895869b",
-    "data/processed/a_oof.parquet": "287c3d08273394864a87536051b11ce2dcebda0cc0c4fdb3edc761a4d71bd73b",
-    "data/processed/a_oof.parquet.meta.json": "2f4c0946e3158ee154ba02184e0cbde21d32ff89bd182a3f50a4921d8e70841c",
+    "data/processed/a_oof.parquet": "b71ab1652c1213d195de174231e2f38855be589af834894cb4288310504163c2",
+    "data/processed/a_oof.parquet.meta.json": "d2db6b9c68ba00d3a6c0226f272532d9c7cec383836952d98a3f83b2d396765b",
     "data/processed/b_features.parquet": "11ffdc2770445e058ed1f59a21b2bf02d8a3b46ccf5e0a3658f53ef7eca16b59",
     "data/processed/b_features.parquet.meta.json": "9691564edfe9ee6e8f8bb709290ade0f83cac1f4b8b8d3db76cac5f231bbc96d",
     "data/processed/b_predictions.parquet": "7b61ec62572b06b08ac226e71e8d2e6da7ba6e85b10e18f0b003a635b142799b",
@@ -34,8 +35,8 @@
     "data/processed/mamun_clean.parquet.meta.json": "c722198789d9fc42a8b5dd358421b94ec281108d9f04d7f68e040037ed67a271",
     "data/processed/mamun_clean.report.txt": "468ba03eadb577dcd86ff0da6278f93d62edb0d3f757379a5a77fff3c5bbf8fa",
     "data/processed/mamun_handcheck.csv": "7bdc22047c9f04f284928dab726278320e89b0722de356e773947a729b048fa3",
-    "data/processed/screening_map.parquet": "9065ce28940dad83b4b1bece16f9f12dc787e920ac36b5bb903aeb8ec6e0f8d9",
-    "data/processed/screening_map.parquet.meta.json": "0a3486247b9971ee7768484ca0ffa47d765f1f456058ff97c9d8d02384c56e9e",
+    "data/processed/screening_map.parquet": "503639a19293c98fb7d3db76fd2d61136f030162d064c07272c23ae3158699f1",
+    "data/processed/screening_map.parquet.meta.json": "d36c3fe58d949d39f85bfa511ea5fe7519fbc6b96ab217c58484e924c6f7cd6a",
     "data/processed/structures_manifest.parquet": "01f799de82e9867e40f8727ceeaf22d3559cffc8bf1695fd5858b0a0d24fa2d4",
     "data/processed/structures_manifest.parquet.meta.json": "13741f2b67a9b59ce3c5123a9d4b14c5e04fc21ebe00db6325e7967ffd28014c",
     "data/cache/xtb/ABLDXLKBYNFYGM-UHFFFAOYSA-N.json": "69de37f5bf498dd1d4b402a9ba286a87ecbbcecf66cd7672efe84cc0e83c6b65",
@@ -559,35 +560,47 @@
     "data/structures/Zr_111_star.traj": "8dd1514799abbb72c4c6d3417121e89cbefd0011a501b5d898e30241b2013347",
     "data/splits/b_scaffold_split.json": "59e2844a37b32db1e8b3fa51796c5ec9cefbde822d72240f7ae9039c62bfc795",
     "data/splits/b_test_evaluations.log": "f69c838e49bf04443f121a7ab06111313150621873eab89760ff16f5364415ee",
-    "reports/figures/a_parity_composition.png": "a6cf0ea3e2c2053c0c52e4f8c4006a7af043c2d7199fb5a3446336f4b4b002ba",
-    "reports/figures/a_parity_element_pair.png": "66d56c1e0086c81dd7c68ae0caca4ee09310e914271d5492e71e9ba5108eafa3",
+    "reports/figures/a_parity_composition.png": "a7bf44f28cbe4f2c821ecd3a8b636fa9f7574561bed97331db7d64adb2c6cc5f",
+    "reports/figures/a_parity_element_pair.png": "e21d64148a08103ffda38db55474decdcaa027639ef65ca24c6286d959892979",
     "reports/figures/b_parity_yrand.png": "ce7ca2f10f3b84b0c2ecf6ed6f8908a5c52be2e5b7f9e55714d782dd9bacdf82",
     "reports/figures/b_parity_yrand_rdkit.png": "15b7cc65fabb60a41b80f44e5176b663bf0f4a0fef600963fd696e22879cca99",
     "reports/figures/b_williams.png": "18d40a506d92724d32cae5b476da6358ffa67bee6e6d695863621986f0cb0ae5",
     "reports/figures/b_williams_rdkit.png": "4bf9c1b23b258828bdc5c98eb28d12696dfdab69cf2cd2206afc1c966afd1383",
-    "config.yaml": "4a91c5ac343283e8d567bbb2c2e1f5fb0d5210ba72f3b8280c92d7fa7b4647f7",
+    "docker/weights/.cache/huggingface/.gitignore": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+    "docker/weights/.cache/huggingface/CACHEDIR.TAG": "f6572428f6d5e1575e73a1502895a8731f10757dfbb634909c6e154b849af91d",
+    "docker/weights/.cache/huggingface/download/checkpoints/uma-s-1p2p1.pt.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docker/weights/.cache/huggingface/download/checkpoints/uma-s-1p2p1.pt.metadata": "79afcbe3e16fff3fce3bd15110664327c04ccd6c8ad9c11fc54e8744fbd32a1d",
+    "docker/weights/.cache/huggingface/download/references/form_elem_refs.yaml.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docker/weights/.cache/huggingface/download/references/form_elem_refs.yaml.metadata": "d19749327878d250ec34da1fed633a186a40f5050a88f4e26dde3dc7f1490217",
+    "docker/weights/.cache/huggingface/download/references/iso_atom_elem_refs.yaml.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docker/weights/.cache/huggingface/download/references/iso_atom_elem_refs.yaml.metadata": "bb0e7ad45164678f2beeae33ddea777f0c78bc0e86646b18a4bc4a62be210f92",
+    "docker/weights/.cache/huggingface/trees/1f43bb7ff24084b72e8253f9e16fbac19320adae.json": "614619a2392496fee293676e56b34478419d1929b7729d2ee24931e043b63ed9",
+    "docker/weights/references/form_elem_refs.yaml": "6de4f5105106bbb31fdc04b3fa215c50d379f043f3b6527e287475a3c2255c75",
+    "docker/weights/references/iso_atom_elem_refs.yaml": "8d6b57a33c6a139f80cd706f253a030bd9d93cbfb1bbe33fba066e23b7e8c29e",
+    "docker/weights/uma-s-1p2p1.pt": "b2673b85037b075674c25f55c34ffe1ff1e15db924be977b10a184765df0d5ce",
+    "data/cache/uma_cache.parquet": "6d2ea6a62d0d880e244bd23f4c4637dde1d407ada6f8b4b67fa38fc685fc910d",
+    "config.yaml": "d3e3c41ef433ec33c02eedda90c78518a6662f7526bea28d6a645908bf7eb561",
     "requirements.lock": "8fc68d41236656857097e1110185ae56f4a0bc8db51b09a48d96d38e5725843f",
     "licenses/LICENSE-UMA.txt": "03615730ee5e3d8b0bdd271128a4efca742921272577c6393cdcb34553fc8c30"
   },
   "image_tarballs": {
-    "catscreen_0393998.tar.gz": "0edb0c674540e137ceed88eeb79825bc1645952bb0ae80cf6432c994bc9f2a07",
-    "catscreen_8851a17.tar.gz": "ecb732553ca06035779e4163b4d21a57dee8b548b706358666a8383ab9170848"
+    "catscreen_651a884.tar.gz": "ad47e34e382d842a9b9c896836cd2921b2b1ce9ad490f0de9d22e7097940f91a"
   },
   "acceptance": [
     {
       "check": "Module A, atomic adsorbates",
-      "status": "not met",
-      "evidence": "MAE (eV): C 0.194, H 0.121, N 0.254 (target missed, hidden), O 0.224, S 0.156"
+      "status": "met",
+      "evidence": "MAE (eV): C 0.191, H 0.118, N 0.246, O 0.216, S 0.154"
     },
     {
       "check": "Module A, CH\u2093 and OH",
       "status": "met",
-      "evidence": "MAE (eV): CH 0.176, CH2 0.229, CH3 0.154, OH 0.170"
+      "evidence": "MAE (eV): CH 0.172, CH2 0.224, CH3 0.152, OH 0.164"
     },
     {
       "check": "UMA vs dataset after calibration",
-      "status": "pending",
-      "evidence": "UMA weights gated; no calibration run yet"
+      "status": "not met",
+      "evidence": "C \u03c1=0.66, sign 100%, H \u03c1=0.98, sign 80%, N \u03c1=1.00, sign 40%, O \u03c1=0.93, sign 89%, S \u03c1=0.95, sign 100%"
     },
     {
       "check": "Module B external test",
@@ -597,7 +610,7 @@
     {
       "check": "App speed",
       "status": "met",
-      "evidence": "this machine: prediction 0.548 s; page load \u2264 1.4 s (first visit \u2264 2.6 s). Re-measure on the demo laptop."
+      "evidence": "this machine: prediction 0.435 s; page load \u2264 1.3 s (first visit \u2264 2.1 s). Re-measure on the demo laptop."
     },
     {
       "check": "Offline",
@@ -607,7 +620,7 @@
     {
       "check": "Fresh install",
       "status": "pending",
-      "evidence": "this machine: healthy after 6.4 s with --network none, pages {'Home.py': 'ok', 'pages/1_Catalyst_Screener.py': 'ok', 'pages/2_Screening_Map.py': 'ok', 'pages/3_Inhibitor_QSAR.py': 'ok'}; second laptop still to do"
+      "evidence": "this machine: healthy after 7.1 s with --network none, pages {'Home.py': 'ok', 'pages/1_Catalyst_Screener.py': 'ok', 'pages/2_Screening_Map.py': 'ok', 'pages/3_Inhibitor_QSAR.py': 'ok'}; second laptop still to do"
     }
   ]
 }

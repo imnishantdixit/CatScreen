@@ -15,8 +15,8 @@
 | `make phase6` | build → no-network smoke → acceptance → rebuild (so the image carries the report) → save → hash. |
 
 ## Results on this machine (updated 29 Nov 2026, commit `0393998`, real Module A model)
-- Image `catscreen:demo`: **2.35 GB** (no UMA: torch/fairchem left out because no weights exist yet). Saved as `dist/catscreen_0393998.tar.gz`, **0.91 GB**, sha256 `0edb0c67…2a07` (also in `dist/SHA256SUMS` and `docs/release/manifest_v0.1-demo-rc2.json`).
-- `--network none`: healthy after **6.3 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host). Earlier run: a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
+- Image `catscreen:demo` (30 Nov 2026, commit `651a884`): **5.55 GB** with UMA (`uma-s-1p2p1`, torch, fairchem) and the 2000-tree Module A model. Saved as `dist/catscreen_651a884.tar.gz`, **3.36 GB**, sha256 `ad47e34e…f91a` (also in `dist/SHA256SUMS` and `docs/release/manifest_v0.1-demo-rc2.json`). Saving needs about 8.6 GB free at peak (5.35 GB Docker temp + the tarball).
+- `--network none`: healthy after **7.1 s**; all 4 pages render inside the container; no public-IP lookup; demo molecule 83.7 % (same as on the host). Earlier run: a never-seen molecule ran through live xTB (about 6 s) and the DFT export wrote its ZIP as the non-root user.
 - Tests: 98 passed. Lint clean.
 - Disk: 12 GB free.
 
@@ -29,7 +29,7 @@
 | Module B external R² ≥ 0.6 | **not met**, 0.405 (RMSE 9.0); shown on the Validation panel |
 | App speed | met on this machine; re-measure on the demo laptop |
 | Offline | met (every page with all connections blocked, and inside the container with no network); Wi-Fi-off dry run still to do |
-| Fresh install | pending: works here with no network; second laptop still to do |
+| Fresh install | pending: works here with no network; second laptop still to do (load needs about 9 GB free: 3.4 GB tarball + 5.6 GB image) |
 
 ## Left for people
 1. Second-laptop install: copy `dist/catscreen_*.tar.gz`, run `gunzip -c catscreen_*.tar.gz | docker load` then `docker run --rm -p 8501:8501 catscreen:demo`, and time it (target < 5 min).
