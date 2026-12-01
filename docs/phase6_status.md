@@ -34,7 +34,7 @@
 ## Left for people
 1. Second-laptop install: copy `dist/catscreen_*.tar.gz`, run `gunzip -c catscreen_*.tar.gz | docker load` then `docker run --rm -p 8501:8501 catscreen:demo`, and time it (target < 5 min).
 2. Dry run twice with Wi-Fi off following `docs/demo_script.md`; an outsider asks 3 hard questions; screen recording on the USB stick.
-3. Tag `v0.1-demo` only after the final gate. When Module A and UMA land, rerun `make phase2` / `make phase3` then `make phase6`. With weights in `docker/weights/`, the image includes torch and UMA automatically (about +1 GB, plus 2.3 GB of weights).
+3. Tagged `v0.1-demo` on 1 Dec 2026 for a showcase on this machine only (image from `dist/catscreen_9ce62bc.tar.gz`, manifest `docs/release/manifest_v0.1-demo.json`). Items 1 and 2 were not done for this tag: no second laptop or USB stick was available. Do them before showing it on any other machine.
 
 ## Note
 The build prints one benign warning (`CopyIgnoredFile`): `COPY .` is filtered by the whitelist `.dockerignore`, which is intended.
