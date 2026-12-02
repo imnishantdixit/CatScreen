@@ -20,3 +20,8 @@ data/raw/*.jsonl
 # UMA weights (gated, 2.3 GB): shipped in the image, never in git
 docker/weights/*
 !docker/weights/.gitkeep
+
+# Third-party Module B sources: downloaded by hand, never redistributed (see data/raw/b/README.md)
+data/raw/b/*.xlsx
+data/raw/b/*.pdf
+data/raw/b/inhibitors_collected.csv

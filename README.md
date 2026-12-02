@@ -110,7 +110,8 @@ The trained models are not committed to git. Each stage below is a Make target, 
 | Module A data | `make phase1` | free Catalysis-Hub API key in `.env` (`CATHUB_API_KEY`, see `.env.example` and `docs/mamun_setup.md`) |
 | Module A model | `make phase2` | about 20–40 min on CPU |
 | UMA check | `make phase3` | accepted access to `facebook/UMA` on Hugging Face; hours on CPU (resumable) |
-| Module B | `make phase4` | about 15–20 min on CPU |
+| Module B data | `make data-b` | two third-party spreadsheets downloaded by hand into `data/raw/b/` (see [`data/raw/b/README.md`](data/raw/b/README.md)) |
+| Module B model | `make phase4` | about 15–20 min on CPU |
 | Offline image | `make phase6` | Docker, about 9 GB free disk |
 | Acceptance report | `make acceptance` | the artifacts above |
 
@@ -146,8 +147,8 @@ The MIT licence covers the **code only**. Third-party data and weights keep thei
 | Source | Used for | Licence |
 |---|---|---|
 | Mamun et al., *Sci. Data* 6, 76 (2019), via [Catalysis-Hub](https://www.catalysis-hub.org/) (`MamunHighT2019`) | Module A training and validation | CC BY 4.0, attribution required. Downloaded by `make phase1`, not redistributed here. |
-| Fe-HCl-317, Pham et al., *RSC Adv.* (2024) | Module B | Paper CC BY-NC; the data repository has **no licence**. **Non-commercial use only.** |
-| *Int. J. Mol. Sci.* (2022) supplementary data | Module B | See the publisher's terms |
+| Fe-HCl-317, Pham et al., *RSC Adv.* (2024) | Module B | Paper CC BY-NC; the data repository has **no licence**. **Non-commercial use only.** Not redistributed here. |
+| *Int. J. Mol. Sci.* 23, 5086 (2022) supplementary data | Module B (secondary set) | CC BY 4.0. Not redistributed here. |
 | UMA `uma-s-1p2p1`, Meta FAIR Chemistry | Physics check | [FAIR Chemistry License v1](licenses/LICENSE-UMA.txt) + Acceptable Use Policy. Weights are gated and never committed. |
 
 Models trained on these data inherit their terms, so **don't use Module B or its trained model

@@ -75,6 +75,10 @@ def load_ijms_drugs(p) -> pd.DataFrame:
 def collect() -> pd.DataFrame:
     fe = path("raw", "b", "Fe-HCl-317_dataset.xlsx")
     ij = path("raw", "b", "ijms-2022-drugs_supplementary.xlsx")
+    missing = [p.name for p in (fe, ij) if not p.exists()]
+    if missing:
+        raise SystemExit(f"Missing {', '.join(missing)} in {fe.parent}. These third-party files are not "
+                         "redistributed; see data/raw/b/README.md for where to download them.")
     df = pd.concat([load_fe_hcl_317(fe), load_ijms_drugs(ij)], ignore_index=True)[COLUMNS]
 
     n0 = len(df)
