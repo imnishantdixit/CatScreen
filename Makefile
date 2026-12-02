@@ -1,5 +1,5 @@
 PY := .venv/bin/python
-.PHONY: catchup verify-labels phase6 acceptance docker-build docker-smoke docker-save release phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
+.PHONY: help catchup verify-labels phase6 acceptance docker-build docker-smoke docker-save release phase1 phase2 phase3 phase4 app app-preview preview features-b train-b demo-b uma-a uma-a-fast uma-bench uma-emt export-a probe-a schema-a data-a clean-a structures-a features-a train-a train-a-quick screen-a data-b test lint
 
 phase1: data-b data-a clean-a structures-a test  ## everything in Phase 1 (Module A needs CATHUB_API_KEY in .env)
 
@@ -92,3 +92,6 @@ test:
 	$(PY) -m pytest -q
 lint:
 	.venv/bin/ruff check catscreen tests
+
+help:           ## list the make targets
+	@grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:[^#]*## */\t/' | expand -t 24
